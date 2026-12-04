@@ -1,0 +1,156 @@
+/* Small SVG chart kit shared by the dashboard: vertical (stacked) bars, scatter with quadrant + Pareto frontier, step lines. No deps. */
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const dark = () => document.documentElement.dataset.theme === 'dark';
+  function lum(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 0.5; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; }
+  /** Lab colour, nudged so near-black stays visible in dark mode and near-white in light mode. */
+  const fix = c => { c = c || '#8a8a8a'; const l = lum(c); return dark() && l < 0.18 ? '#b8b8c0' : !dark() && l > 0.92 ? '#8a8a8a' : c; };
+  function niceStep(span, n) { const raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * mag; }
+  function niceMax(v) { if (!(v > 0)) return 1; const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return (f <= 1 ? 1 : f <= 1.2 ? 1.2 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10) * e; }
+  function ticks(lo, hi, n = 5) { const st = niceStep(hi - lo || 1, n), o = []; for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-6; v += st) o.push(+v.toPrecision(12)); return o; }
+  function logTicks(a, b) { const o = []; for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) for (const k of [1, 2, 5]) { const v = k * 10 ** e; if (v >= a * 0.999 && v <= b * 1.001) o.push(v); } return o; }
+  const short = v => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(v / 1e3).toFixed(0) + 'k' : a >= 1e3 ? +(v / 1e3).toFixed(1) + 'k' : +v.toPrecision(4) + ''; };
+
+  // ------------------------------------------------------------ tooltip
+  const tip = document.createElement('div'); tip.className = 'btip'; tip.hidden = true;
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(tip));
+  if (document.body) document.body.appendChild(tip);
+  function bindTips(el, lookup, click) {
+    el.onmousemove = ev => {
+      const g = ev.target.closest('[data-k]'); const html = g && lookup(g.dataset.k);
+      if (!html) { tip.hidden = true; return; }
+      tip.innerHTML = html; tip.hidden = false;
+      const w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 12;
+      if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 12;
+      tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+    };
+    el.onmouseleave = () => { tip.hidden = true; };
+    el.onclick = ev => { const g = ev.target.closest('[data-k]'); if (g && click) click(g.dataset.k); };
+  }
+
+  /**
+   * Vertical bars, best first by default (AA style). items: [{id, label, color, v} | {id, label, color, parts: {key: v}}]
+   * opts: fmt, parts: [{key, label, color}] for stacked bars, height, sort ('desc'|'asc'|false), tip(item), click(id), max, unit
+   */
+  function vbar(el, items, opts = {}) {
+    const fmt = opts.fmt || (v => short(v));
+    items = items.filter(d => (opts.parts ? opts.parts.some(p => d.parts && d.parts[p.key] > 0) : d.v != null && isFinite(d.v)));
+    if (opts.parts) for (const d of items) d.v = opts.parts.reduce((s, p) => s + (d.parts[p.key] || 0), 0);
+    if (opts.sort !== false) items.sort((a, b) => (opts.sort === 'asc' ? a.v - b.v : b.v - a.v));
+    if (!items.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data for the selected models.')}</p>`; return; }
+    const W = Math.max(240, el.clientWidth || 600), n = items.length;
+    const longest = Math.min(opts.compact ? 18 : 26, Math.max(...items.map(d => d.label.length)));
+    const M = { l: opts.compact ? 34 : 44, r: 8, t: 20, b: Math.max(40, longest * (opts.compact ? 4.4 : 5.2) + 14) };
+    const ih = opts.height || (opts.compact ? 170 : 260), H = M.t + ih + M.b, iw = W - M.l - M.r;
+    const lo = Math.min(0, ...items.map(d => d.v)), hiRaw = Math.max(...items.map(d => d.v));
+    const hi = opts.max != null ? Math.max(opts.max, hiRaw) : niceMax(hiRaw), lo2 = lo < 0 ? -niceMax(-lo) : 0;
+    const bw = Math.min(iw / n, opts.compact ? 46 : 62), off = (iw - bw * n) / 2, pad = Math.max(2, Math.min(bw * 0.18, 10));
+    const sy = v => M.t + ih - ((v - lo2) / (hi - lo2)) * ih;
+    let g = '';
+    for (const t of ticks(lo2, hi, opts.compact ? 3 : 5)) g += `<line class="gridline" x1="${M.l}" x2="${W - M.r}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${M.l - 6}" y="${sy(t) + 4}" text-anchor="end">${esc(opts.axisFmt ? opts.axisFmt(t) : short(t))}</text>`;
+    items.forEach((d, i) => {
+      const x0 = M.l + off + i * bw + pad / 2, w = bw - pad, col = fix(d.color);
+      g += `<g data-k="${i}">`;
+      if (opts.parts) {
+        let acc = 0;
+        opts.parts.forEach((p, j) => { const v = d.parts[p.key] || 0; if (v <= 0) return; const y1 = sy(acc + v), y0 = sy(acc); g += `<rect class="bar" x="${x0}" y="${y1}" width="${w}" height="${Math.max(0.5, y0 - y1)}" fill="${p.color === 'lab' ? col : p.color}" ${p.color === 'lab' ? `fill-opacity="${1 - j * 0.3}"` : ''}/>`; acc += v; });
+      } else {
+        const y = sy(Math.max(0, d.v)), h = Math.abs(sy(d.v) - sy(0));
+        g += `<rect class="bar${d.hl ? ' hl' : ''}" x="${x0}" y="${y}" width="${w}" height="${Math.max(0.5, h)}" rx="${Math.min(2.5, w / 5)}" fill="${col}" ${d.faint ? 'fill-opacity=".35"' : ''}/>`;
+      }
+      if (bw >= 16) g += `<text class="val" x="${x0 + w / 2}" y="${sy(Math.max(0, d.v)) - 5}" text-anchor="middle"${bw < 30 ? ' font-size="8.5"' : ''}>${esc(fmt(d.v))}</text>`;
+      const lab = d.label.length > longest ? d.label.slice(0, longest - 1) + '…' : d.label;
+      g += `<text class="mlab${d.hl ? ' hl' : ''}" transform="translate(${x0 + w / 2 + 3} ${M.t + ih + 9}) rotate(-45)" text-anchor="end">${esc(lab)}</text>`;
+      g += `<rect x="${M.l + off + i * bw}" y="${M.t}" width="${bw}" height="${ih + M.b}" fill="transparent"/></g>`;
+    });
+    g += `<line class="zero" x1="${M.l}" x2="${W - M.r}" y1="${sy(0)}" y2="${sy(0)}"/>`;
+    const legend = opts.parts ? `<div class="legend">${opts.parts.map((p, j) => `<span><i class="dot" style="background:${p.color === 'lab' ? css('--fg') : p.color};${p.color === 'lab' ? `opacity:${1 - j * 0.3}` : ''}"></i>${esc(p.label)}</span>`).join('')}</div>` : '';
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>${legend}`;
+    bindTips(el, k => { const d = items[+k]; if (!d) return null; if (opts.tip) return opts.tip(d); let t = `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>${esc(opts.unit || '')} <b class="in">${esc(fmt(d.v))}</b>`; if (opts.parts) t += opts.parts.map(p => `<br><span>${esc(p.label)}:</span> ${esc(fmt(d.parts[p.key] || 0))}`).join(''); return t; }, k => items[+k] && opts.click && opts.click(items[+k]));
+  }
+
+  /**
+   * Scatter. pts: [{id, x, y, color, label, sel, tip}]. opts: xlog, ylog, xDate, xTitle, yTitle, xFmt, yFmt,
+   * quadrant: 'lowX' (top-left is attractive: high y, low x) | 'highX', pareto: same values, labels (bool)
+   */
+  function scatter(el, pts, opts = {}) {
+    pts = pts.filter(p => p.x != null && p.y != null && isFinite(p.x) && isFinite(p.y) && (!opts.xlog || p.x > 0));
+    if (!pts.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data for the selected models.')}</p>`; return; }
+    const W = Math.max(260, el.clientWidth || 600), H = opts.height || Math.min(520, Math.max(320, W * 0.52)), M = { l: 54, r: 20, t: 14, b: 46 };
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    let x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x));
+    if (opts.xlog) { x0 = 10 ** Math.floor(Math.log10(x0)); x1 = 10 ** Math.ceil(Math.log10(x1)); if (x1 / x0 > 1e5) x0 = x1 / 1e5; }
+    else { const pad = (x1 - x0) * 0.06 || Math.abs(x1) * 0.1 || 1; x0 -= pad; x1 += pad; if (!opts.xDate && x0 < 0 && Math.min(...pts.map(p => p.x)) >= 0) x0 = 0; }
+    let y0 = Math.min(0, ...pts.map(p => p.y)), y1 = niceMax(Math.max(...pts.map(p => p.y)) * 1.04);
+    if (y0 < 0) y0 = -niceMax(-y0);
+    const sx = opts.xlog ? v => M.l + (Math.log(v / x0) / Math.log(x1 / x0)) * iw : v => M.l + ((v - x0) / (x1 - x0)) * iw;
+    const sy = v => M.t + ih - ((v - y0) / (y1 - y0)) * ih;
+    let g = '';
+    const sel = pts.filter(p => p.sel);
+    if (opts.quadrant && sel.length >= 2) {  // shade the attractive quadrant split at the medians of the selected models
+      const med = a => { const s = [...a].sort((p, q) => p - q), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+      const mx = med(sel.map(p => p.x)), my = med(sel.map(p => p.y));
+      const qx = opts.quadrant === 'lowX' ? M.l : sx(mx), qw = opts.quadrant === 'lowX' ? sx(mx) - M.l : M.l + iw - sx(mx);
+      g += `<rect x="${qx}" y="${M.t}" width="${Math.max(0, qw)}" height="${Math.max(0, sy(my) - M.t)}" fill="var(--good)" fill-opacity=".07"/>`;
+      g += `<line class="qline" x1="${sx(mx)}" x2="${sx(mx)}" y1="${M.t}" y2="${M.t + ih}"/><line class="qline" x1="${M.l}" x2="${M.l + iw}" y1="${sy(my)}" y2="${sy(my)}"/>`;
+      g += `<text class="qlab" x="${opts.quadrant === 'lowX' ? M.l + 6 : M.l + iw - 6}" y="${M.t + 13}" text-anchor="${opts.quadrant === 'lowX' ? 'start' : 'end'}">Most attractive quadrant</text>`;
+    }
+    const xt = opts.xlog ? logTicks(x0, x1) : opts.xDate ? (() => { const o = [], d0 = new Date(x0), d1 = new Date(x1), months = (d1.getFullYear() - d0.getFullYear()) * 12 + d1.getMonth() - d0.getMonth(), step = Math.max(1, Math.ceil(months / 8)); for (let d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d <= d1; d.setMonth(d.getMonth() + step)) o.push(d.getTime()); return o; })() : ticks(x0, x1, 6);
+    const xf = opts.xDate ? (v => new Date(v).toISOString().slice(0, 7)) : (opts.xFmt || short);
+    let last = -1e9;
+    for (const t of xt) { const px = sx(t); g += `<line class="gridline" x1="${px}" x2="${px}" y1="${M.t}" y2="${M.t + ih}"/>`; if (px - last > 46) { g += `<text x="${px}" y="${M.t + ih + 16}" text-anchor="middle">${esc(xf(t))}</text>`; last = px; } }
+    for (const t of ticks(y0, y1, 6)) g += `<line class="gridline" x1="${M.l}" x2="${M.l + iw}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${M.l - 6}" y="${sy(t) + 4}" text-anchor="end">${esc((opts.yFmt || short)(t))}</text>`;
+    g += `<line class="axisline" x1="${M.l}" x2="${M.l + iw}" y1="${M.t + ih}" y2="${M.t + ih}"/><line class="axisline" x1="${M.l}" x2="${M.l}" y1="${M.t}" y2="${M.t + ih}"/>`;
+    g += `<text class="axtitle" x="${M.l + iw / 2}" y="${H - 6}" text-anchor="middle">${esc(opts.xTitle || '')}${opts.xlog ? ' (log scale)' : ''}</text><text class="axtitle" transform="translate(13 ${M.t + ih / 2}) rotate(-90)" text-anchor="middle">${esc(opts.yTitle || '')}</text>`;
+    if (opts.pareto) {  // models that nothing beats on both axes
+      const base = (sel.length >= 2 ? sel : pts).slice().sort((a, b) => (opts.pareto === 'lowX' ? a.x - b.x || b.y - a.y : b.x - a.x || b.y - a.y));
+      const f = []; let best = -Infinity;
+      for (const p of base) if (p.y > best) { f.push(p); best = p.y; }
+      if (f.length > 1) g += `<path class="pareto" d="${f.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join('')}"/>`;
+    }
+    const order = pts.map((p, i) => i).sort((a, b) => (pts[a].sel ? 1 : 0) - (pts[b].sel ? 1 : 0));
+    for (const i of order) { const p = pts[i], px = sx(p.x), py = sy(p.y); g += `<g data-k="${i}"><circle cx="${px}" cy="${py}" r="${p.sel ? 6 : 3.2}" fill="${p.sel ? fix(p.color) : 'var(--muted)'}" fill-opacity="${p.sel ? .92 : .3}" stroke="${p.sel ? 'var(--card)' : 'none'}" stroke-width="1.3"/><circle cx="${px}" cy="${py}" r="10" fill="transparent"/></g>`; }
+    // labels for selected points, avoiding overlaps
+    const boxes = [], hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    for (const p of sel.slice().sort((a, b) => b.y - a.y)) {
+      const px = sx(p.x), py = sy(p.y), w = p.label.length * 5.6 + 4;
+      for (const [dx, dy, an] of [[9, 4, 'start'], [-9, 4, 'end'], [0, -10, 'middle'], [0, 18, 'middle'], [9, -8, 'start'], [-9, 14, 'end']]) {
+        const b = { x: an === 'start' ? px + dx : an === 'end' ? px + dx - w : px - w / 2, y: py + dy - 10, w, h: 12 };
+        if (b.x < M.l || b.x + b.w > W || b.y < 0 || b.y + b.h > M.t + ih || boxes.some(o => hit(o, b))) continue;
+        boxes.push(b); g += `<text class="plabel" x="${px + dx}" y="${py + dy}" text-anchor="${an}">${esc(p.label)}</text>`; break;
+      }
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>`;
+    bindTips(el, k => pts[+k] && (pts[+k].tip || `<b>${esc(pts[+k].label)}</b>`), k => pts[+k] && opts.click && opts.click(pts[+k]));
+  }
+
+  /** Step lines over time. series: [{name, color, pts: [{x, y, label}]}] (x = ms timestamp). */
+  function lines(el, series, opts = {}) {
+    series = series.filter(s => s.pts.length);
+    if (!series.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data.')}</p>`; return; }
+    const all = series.flatMap(s => s.pts);
+    const W = Math.max(260, el.clientWidth || 600), H = opts.height || 380, M = { l: 50, r: 120, t: 12, b: 34 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const x0 = Math.min(...all.map(p => p.x)), x1 = opts.xMax || Math.max(...all.map(p => p.x)), y1 = niceMax(Math.max(...all.map(p => p.y)) * 1.03), y0 = 0;
+    const sx = v => M.l + ((v - x0) / (x1 - x0 || 1)) * iw, sy = v => M.t + ih - ((v - y0) / (y1 - y0)) * ih;
+    let g = '';
+    for (let yr = new Date(x0).getFullYear(); yr <= new Date(x1).getFullYear() + 1; yr++) { const t = Date.UTC(yr, 0, 1); if (t < x0 || t > x1) continue; g += `<line class="gridline" x1="${sx(t)}" x2="${sx(t)}" y1="${M.t}" y2="${M.t + ih}"/><text x="${sx(t)}" y="${M.t + ih + 16}" text-anchor="middle">${yr}</text>`; }
+    for (const t of ticks(y0, y1, 6)) g += `<line class="gridline" x1="${M.l}" x2="${M.l + iw}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${M.l - 6}" y="${sy(t) + 4}" text-anchor="end">${short(t)}</text>`;
+    g += `<line class="axisline" x1="${M.l}" x2="${M.l + iw}" y1="${M.t + ih}" y2="${M.t + ih}"/><text class="axtitle" transform="translate(13 ${M.t + ih / 2}) rotate(-90)" text-anchor="middle">${esc(opts.yTitle || '')}</text>`;
+    const flat = [], ends = [];
+    series.forEach((s, si) => {
+      const c = fix(s.color); let d = '', prev = null;
+      for (const p of s.pts) { const px = sx(p.x), py = sy(p.y); d += prev ? `H${px.toFixed(1)}V${py.toFixed(1)}` : `M${px.toFixed(1)} ${py.toFixed(1)}`; prev = p; }
+      d += `H${sx(x1).toFixed(1)}`;
+      g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${s.width || 2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round"/>`;
+      s.pts.forEach((p, i) => { flat.push({ s, p }); g += `<g data-k="${flat.length - 1}"><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="3.4" fill="${c}"/><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="9" fill="transparent"/></g>`; });
+      ends.push({ y: sy(s.pts[s.pts.length - 1].y), name: s.name, c });
+    });
+    ends.sort((a, b) => a.y - b.y); let lastY = -1e9;
+    for (const e of ends) { const y = Math.max(e.y, lastY + 13); lastY = y; g += `<text class="plabel" x="${M.l + iw + 6}" y="${y + 4}" style="fill:${e.c}">${esc(e.name)}</text>`; }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>`;
+    bindTips(el, k => { const f = flat[+k]; return f && `<b>${esc(f.p.label)}</b><span>${esc(f.s.name)} · ${new Date(f.p.x).toISOString().slice(0, 10)}</span><br>${esc(opts.yTitle || '')}: <b class="in">${short(f.p.y)}</b>`; });
+  }
+
+  window.Charts = { vbar, scatter, lines, esc, fix, short, lum };
+})();

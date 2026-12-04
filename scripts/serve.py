@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_DIRS = ("assets/", "docs/screenshots/", "tests/")
-ALLOWED_FILES = {"index.html", "indexes.html", "LICENSE", "data/models.json", "data/models_v1.json", "data/all_models.json"}
+ALLOWED_FILES = {"index.html", "indexes.html", "weights.html", "LICENSE", "data/models.json", "data/models_v1.json", "data/all_models.json"}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

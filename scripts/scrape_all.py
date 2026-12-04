@@ -100,6 +100,13 @@ INDEX_PAGES = {
 }
 
 
+def atomic_write(path, text):
+    """Write via a temp file + rename so a crash, a backup or the web server never sees a half-written file."""
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(text, encoding="utf8")
+    tmp.replace(path)
+
+
 def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
@@ -157,7 +164,13 @@ def family_models(slug):
     text = flight_text(fetch(f"/models/{slug}"))
     out = {}
     for o in objects(text, "capabilities"):
-        keep = {k: v for k, v in o.items() if not isinstance(v, (dict, list)) or k in ("capabilities", "effort", "release", "openness")}
+        keep = {k: v for k, v in o.items() if not isinstance(v, (dict, list)) or k in ("capabilities", "effort", "release", "openness", "intelligenceIndexOutputTokensPerTask")}
+        cpt = o.get("intelligenceIndexCostPerTask")
+        if isinstance(cpt, dict) and isinstance(cpt.get("cost"), dict):
+            keep["costTask"] = cpt["cost"]
+        pb = o.get("personalityBench")
+        if isinstance(pb, dict) and isinstance(pb.get("indexScores"), dict):
+            keep["personality"] = pb["indexScores"]
         keep["creator"] = {k: (o.get("creator") or {}).get(k) for k in ("name", "slug", "color", "logo")}
         keep["_fam"] = (o.get("release") or {}).get("slug") or slug
         prev = out.get(o["id"])
@@ -191,11 +204,13 @@ def index_page(key):
         res = {}
         for o in objects(text, f):
             if "slug" in o and num(o[f]) is not None:
-                res[o["slug"]] = {"v": num(o[f], 3), **({"refusal": num(o.get("safetyIndexRefusalRate")), "compliance": num(o.get("safetyIndexComplianceRate"))} if key == "safety" else {})}
+                res[o["slug"]] = {"v": num(o[f], 3), **({"refusal": num(o.get("safetyIndexRefusalRate")), "compliance": num(o.get("safetyIndexComplianceRate"))} if key == "safety" else
+                                                        {k2: num(o.get(k2)) for k2 in ("cweBench", "cweBenchRefusalRate", "deepsecBench", "deepsecBenchRefusalRate", "cybergymE2e", "cybergymE2eRefusalRate")})}
         return res
     if key == "decision":
         return {o["modelSlug"]: {"v": num(o["indexScore"], 3), "acc": num(o.get("accuracyIndexScore"), 3), "name": o.get("name"),
                                  "creator": o.get("creatorName"), "host": o.get("hostName"), "color": o.get("creatorColor"), "kind": o.get("kind"),
+                                 "cost": num(o.get("costPerTaskUsd"), 6), "timeMs": num(o.get("timePerTaskMs"), 0),
                                  "scores": {k: num(v, 3) for k, v in (o.get("scores") or {}).items() if num(v) is not None}}
                 for o in objects(text, "indexScore") if o.get("modelSlug")}
     if key == "codingAgents":
@@ -207,7 +222,10 @@ def index_page(key):
             out[o["id"]] = {"agent": o["agentName"], "model": disp.get("model") or (o.get("model") or {}).get("name"),
                             "label": o.get("displayLabel") or f'{o["agentName"]} - {disp.get("model")}',
                             "provider": o.get("provider"), "color": (o.get("agentCreator") or {}).get("color"),
-                            "index": round(100 * o["indexScore"], 2) if o["indexScore"] <= 1 else num(o["indexScore"], 2), "default": bool(o.get("isDefault"))}
+                            "index": round(100 * o["indexScore"], 2) if o["indexScore"] <= 1 else num(o["indexScore"], 2), "default": bool(o.get("isDefault")),
+                            "modelSlug": ((o.get("agentRelease") or {}).get("key") or ":").split(":", 1)[1] or None,
+                            "cost": num((o.get("mean") or {}).get("costUsd"), 3), "time": num((o.get("mean") or {}).get("agentWallTimeSec"), 1),
+                            "steps": num((o.get("mean") or {}).get("steps"), 1), "tokens": num((o.get("mean") or {}).get("totalTokens"), 0)}
         return sorted(out.values(), key=lambda r: -r["index"])
     if key == "searchApi":
         out = {}
@@ -281,9 +299,9 @@ def main(argv=None):
         if fetched % 25 == 0:
             log(f"  {fetched} family pages fetched ({i + 1}/{len(todo)})")
             CACHE.parent.mkdir(exist_ok=True)
-            CACHE.write_text(json.dumps(cache, separators=(",", ":"), ensure_ascii=False), encoding="utf8")
+            atomic_write(CACHE, json.dumps(cache, separators=(",", ":"), ensure_ascii=False))
     CACHE.parent.mkdir(exist_ok=True)
-    CACHE.write_text(json.dumps(cache, separators=(",", ":"), ensure_ascii=False), encoding="utf8")
+    atomic_write(CACHE, json.dumps(cache, separators=(",", ":"), ensure_ascii=False))
     log(f"family pages: {fetched} fetched, {failed} failed, {len(fams) - len(todo)} from cache")
     if todo and failed > 0.3 * len(todo) and failed > 10:
         sys.exit("too many family pages failed; keeping the previous data")
@@ -363,6 +381,7 @@ def main(argv=None):
             if num(v) is not None:
                 bench[k] = round(v, 2) if lb_max.get(k, 0) > 1.5 else round(100 * v, 2)
         safety = (extra.get("safety") or {}).get(slug)
+        cyb = (extra.get("cyber") or {}).get(slug)
         eff = d.get("effort") or {}
         cr = d.get("creator") or {}
         name = r.get("name") or d.get("name") or (pr or {}).get("name") or slug
@@ -379,13 +398,17 @@ def main(argv=None):
             "modal": {k: bool(d.get(f)) for k, f in (("imgIn", "inputModalityImage"), ("vidIn", "inputModalityVideo"), ("audioIn", "inputModalitySpeech"),
                                                       ("imgOut", "outputModalityImage"), ("audioOut", "outputModalitySpeech"))} if d else {},
             "price": {"in": num(g("price1mInputTokens")), "out": num(g("price1mOutputTokens")), "blended": num(d.get("price1mBlended0To3To1")),
-                      "cache": num(g("cacheHitPrice")), "task": num(g("intelligenceIndexCostPerTask")), "class": r.get("priceClass")},
+                      "cache": num(g("cacheHitPrice")), "task": num(r.get("intelligenceIndexCostPerTask")) if num(r.get("intelligenceIndexCostPerTask")) is not None else num((d.get("costTask") or {}).get("total")), "class": r.get("priceClass")},
             "speed": {"tps": num(r.get("outputSpeed"), 1), "ttft": num(r.get("timeToFirstToken"), 2), "ttfa": num(r.get("timeToFirstAnswerToken"), 2),
                       "task": num(g("intelligenceIndexTimePerTask"), 1)},
-            "tokens": num(d.get("intelligenceIndexOutputTokensPerTask"), 0),
+            "tokens": num((d.get("intelligenceIndexOutputTokensPerTask") or {}).get("output") if isinstance(d.get("intelligenceIndexOutputTokensPerTask"), dict) else d.get("intelligenceIndexOutputTokensPerTask"), 0),
+            "tokensTask": {k: num(v, 0) for k, v in d["intelligenceIndexOutputTokensPerTask"].items()} if isinstance(d.get("intelligenceIndexOutputTokensPerTask"), dict) else None,
+            "costTask": {k: num(v, 5) for k, v in d["costTask"].items() if k in ("total", "input", "cacheRead", "cacheWrite", "nonCacheInput", "reasoning", "answer", "output")} if isinstance(d.get("costTask"), dict) else None,
+            "personality": {k: num(v, 2) for k, v in d["personality"].items()} if isinstance(d.get("personality"), dict) else None,
             "idx": idx, "bench": bench,
             **({"openness": {k: v for k, v in op.items() if k != "opennessIndex"}} if op else {}),
             **({"safetyDetail": {"refusal": safety.get("refusal"), "compliance": safety.get("compliance")}} if safety else {}),
+            **({"cyberDetail": {k: v for k, v in cyb.items() if k != "v"}} if cyb else {}),
             **({"decisionDetail": dec["scores"]} if dec and dec.get("scores") else {}),
         })
     # models only known from the Progress Index page (no family page): name, lab, date and the index itself
@@ -399,6 +422,24 @@ def main(argv=None):
                        "featured": False, "released": pr.get("released"), "cutoff": None, "params": None, "active": None, "sizeClass": None, "license": None,
                        "weights": None, "context": None, "modal": {}, "price": {}, "speed": {}, "tokens": None,
                        "idx": {"progress": pr["v"], **({"intelligenceV1": v1[slug]} if slug in v1 else {})}, "bench": {}})
+    # The local database only grows: a model AA drops (or that a broken scrape misses) keeps its last known data, flagged "gone".
+    today = dt.date.today().isoformat()
+    old_models = {m["slug"]: m for m in old.get("models", [])}
+    for m in models:
+        prev = old_models.get(m["slug"], {})
+        m["firstSeen"] = prev.get("firstSeen") or today
+        m["lastSeen"] = today
+    kept = 0
+    for slug, om in old_models.items():
+        if slug in seen_slugs:
+            continue
+        om = dict(om, gone=True)
+        om.setdefault("lastSeen", old.get("generated", today)[:10])
+        models.append(om)
+        seen_slugs.add(slug)
+        kept += 1
+    if kept:
+        log(f"kept {kept} models that are no longer on artificialanalysis.ai (flagged gone)")
     models.sort(key=lambda m: (-(m["idx"].get("intelligence") or -1), -(m["idx"].get("progress") or -1), m["name"]))
     present = {k for m in models for k in m["bench"]}
     elo = {k for k in present if any(m["bench"].get(k, 0) > 150 for m in models)}
@@ -415,7 +456,7 @@ def main(argv=None):
     }
     if old.get("count") and len(models) < 0.8 * old["count"]:
         sys.exit(f"refusing to overwrite all_models.json: {len(models)} models vs {old['count']} before")
-    OUT.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf8")
+    atomic_write(OUT, json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
     log(f"all_models.json: {len(models)} models ({sum(m['open'] for m in models)} open weights, {sum(m['deprecated'] for m in models)} deprecated); "
         + ", ".join(f'{i["key"]}={i["n"]}' for i in out["indexes"]) + f"; {len(out['benchmarks'])} benchmarks")
 
@@ -437,7 +478,7 @@ def main(argv=None):
         })
     for lst, name in ((open_rows, "aa_open.json"), (closed, "aa_closed.json")):
         lst.sort(key=lambda x: x["slug"])
-        (DATA / name).write_text(json.dumps(lst, indent=1, ensure_ascii=False) + "\n", encoding="utf8")
+        atomic_write(DATA / name, json.dumps(lst, indent=1, ensure_ascii=False) + "\n")
     log(f"{len(open_rows)} open-weights rows, {len(closed)} proprietary rows for the open-weights chart")
 
 

@@ -209,7 +209,7 @@ def main():
         print("no data changes")
         HF_CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True, ensure_ascii=False) + chr(10), encoding="utf8")
         return
-    (DATA / "models.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf8")
+    scrape_all.atomic_write(DATA / "models.json", json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
     HF_CACHE.write_text(json.dumps(cache, indent=0, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf8")
     print(f"{len(models)} models ({sum(1 for m in models if 'proj' in m)} projected from v1 via {projection}), skipped {skipped}")
     for m in models:

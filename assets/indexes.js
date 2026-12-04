@@ -13,34 +13,19 @@
       caps: 'Capability indexes', capsNote: 'Finance, strategy, legal, healthcare, engineering and economics, side by side for the selected models.',
       scatter: 'Scatter', allModels: 'all models', agents: 'Coding agents and search APIs', coding: 'Coding Agent Index (agent + model)', search: 'Search API quality index',
       table: 'All data', onlySel: 'only selected', footer: 'Data: Artificial Analysis. Unofficial, not affiliated with Artificial Analysis. Refreshed by this server\'s sync job.',
-      pAA: 'AA picks', pTop: 'Top 15', pOpen: 'Top open', pMine: 'My list', pAll: 'All', pCustom: 'Custom',
+      pAA: 'AA picks', pTop: 'Top 15', pOpen: 'Top open', pMine: 'Latest from each lab', pAll: 'All', pCustom: 'Custom',
       wAll: 'All', wOpen: 'Open weights', wClosed: 'Proprietary', gIdx: 'Indexes', gCap: 'Capabilities', gBench: 'Benchmarks', gPerf: 'Price & speed', gInfo: 'Info',
       vert: 'Columns', horiz: 'Rows', lin: 'linear', log: 'log', nodata: 'No data for', none: 'None of the selected models has this metric.',
       selected: 'selected', of: 'of', updated: 'Data refreshed', modelsN: 'models', clear: 'Clear', addVisible: 'Add all shown', filter: 'Filter by name or lab',
       lower: 'lower is better', creator: 'Lab', name: 'Model', open: 'Open', yes: 'yes', no: 'no', released: 'Released', params: 'Params (B)', active: 'Active (B)',
       context: 'Context', license: 'License', show: 'Show', withData: 'with data', agentDefault: 'default config', baseline: 'baseline (model only)', decisionT: 'Decision Index (decision models)',
     },
-    es: {
-      navWeights: 'Pesos abiertos', navOverview: 'Resumen', navExplore: 'Explorar', navScatter: 'Dispersión', navAgents: 'Agentes', navTable: 'Tabla',
-      title: 'Todos los índices, todos los modelos', subtitle: 'Todos los índices y benchmarks de Artificial Analysis para cada LLM que publica, abiertos y propietarios.',
-      models: 'Modelos', choose: 'Elegir modelos…', share: 'Copiar enlace', copied: 'Enlace copiado', deprecated: 'obsoletos', overview: 'Resumen', explore: 'Explorar una métrica',
-      caps: 'Índices de capacidad', capsNote: 'Finanzas, estrategia, legal, sanidad, ingeniería y economía, lado a lado para los modelos elegidos.',
-      scatter: 'Dispersión', allModels: 'todos los modelos', agents: 'Agentes de código y APIs de búsqueda', coding: 'Coding Agent Index (agente + modelo)', search: 'Índice de calidad de APIs de búsqueda',
-      table: 'Todos los datos', onlySel: 'solo elegidos', footer: 'Datos: Artificial Analysis. No oficial, sin relación con Artificial Analysis. Actualizado por la sincronización de este servidor.',
-      pAA: 'Selección AA', pTop: 'Top 15', pOpen: 'Top abiertos', pMine: 'Mi lista', pAll: 'Todos', pCustom: 'Personal',
-      wAll: 'Todos', wOpen: 'Pesos abiertos', wClosed: 'Propietarios', gIdx: 'Índices', gCap: 'Capacidades', gBench: 'Benchmarks', gPerf: 'Precio y velocidad', gInfo: 'Info',
-      vert: 'Columnas', horiz: 'Filas', lin: 'lineal', log: 'log', nodata: 'Sin datos para', none: 'Ninguno de los modelos elegidos tiene esta métrica.',
-      selected: 'elegidos', of: 'de', updated: 'Datos actualizados', modelsN: 'modelos', clear: 'Vaciar', addVisible: 'Añadir los mostrados', filter: 'Filtrar por nombre o laboratorio',
-      lower: 'menos es mejor', creator: 'Laboratorio', name: 'Modelo', open: 'Abierto', yes: 'sí', no: 'no', released: 'Lanzamiento', params: 'Parámetros (B)', active: 'Activos (B)',
-      context: 'Contexto', license: 'Licencia', show: 'Ver', withData: 'con datos', agentDefault: 'config. por defecto', baseline: 'referencia (solo modelo)', decisionT: 'Decision Index (modelos de decisión)',
-    },
   };
-  let lang = store.get('aai-lang', (navigator.language || 'en').startsWith('es') ? 'es' : 'en');
+  let lang = 'en';
   const t = k => T[lang][k] ?? T.en[k] ?? k;
   const applyLang = () => {
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
-    $('#lang').textContent = lang === 'es' ? 'EN' : 'ES';
     $('#q').placeholder = t('filter');
   };
 
@@ -96,7 +81,7 @@
     if (p === 'aa') return P.filter(m => m.featured).map(m => m.id);
     if (p === 'top') return top(P, 15).map(m => m.id);
     if (p === 'open') return top(P.filter(m => m.open), 15).map(m => m.id);
-    if (p === 'mine') return MY_LIST.map(resolve).filter(Boolean).map(m => m.id);
+    if (p === 'mine') return window.latestDefaults(ALL);
     if (p === 'all') return P.map(m => m.id);
     return (S.sel || []).filter(id => byId.has(id));
   }
@@ -389,7 +374,6 @@
   applyLang();
   $('#updated').textContent = `${t('updated')}: ${data.generated.replace('T', ' ').replace('Z', ' UTC')} · ${data.count} ${t('modelsN')} · ${data.indexes.length} ${lang === 'es' ? 'índices' : 'indexes'} · ${data.benchmarks.length} benchmarks`;
   $('#q').value = S.q; $('#q').oninput = e => { S.q = e.target.value; save(); drawTable(); };
-  $('#lang').onclick = () => { lang = lang === 'es' ? 'en' : 'es'; store.set('aai-lang', lang); applyLang(); initPicker(); $('#updated').textContent = `${t('updated')}: ${data.generated.replace('T', ' ').replace('Z', ' UTC')} · ${data.count} ${t('modelsN')} · ${data.indexes.length} ${lang === 'es' ? 'índices' : 'indexes'} · ${data.benchmarks.length} benchmarks`; drawAll(); };
   $('#theme').onclick = () => { const d = dark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('theme', d); } catch (e) { /* ignore */ } drawAll(); };
   initPicker();
   drawAll();
