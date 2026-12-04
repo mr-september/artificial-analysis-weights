@@ -28,3 +28,4 @@ details.more summary { cursor: pointer; font-weight: 500; font-size: 14px; margi
 @media (max-width: 900px) { .bar .sections { display: none; } }
 .chart text.na { font-size: 9.5px; fill: var(--muted); font-style: italic; }
 .chart .mlab.na { fill: var(--muted); opacity: .7; }
+.note.nafoot { margin: 2px 0 0; font-size: 11.5px; }

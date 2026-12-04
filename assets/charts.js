@@ -66,13 +66,15 @@
         g += `<rect class="bar${d.hl ? ' hl' : ''}" x="${x0}" y="${y}" width="${w}" height="${Math.max(0.5, h)}" rx="${Math.min(2.5, w / 5)}" fill="${col}" ${d.faint ? 'fill-opacity=".35"' : ''}/>`;
       }
       if (bw >= 16 && !d.na) g += `<text class="val" x="${x0 + w / 2}" y="${sy(Math.max(0, d.v)) - 5}" text-anchor="middle"${bw < 30 ? ' font-size="8.5"' : ''}>${esc(fmt(d.v))}</text>`;
-      const lab = d.label.length > longest ? d.label.slice(0, longest - 1) + '…' : d.label;
+      const lab = (d.label.length > longest ? d.label.slice(0, longest - 1) + '…' : d.label) + (d.faint ? ' *' : '');
       g += `<text class="mlab${d.hl ? ' hl' : ''}${d.na ? ' na' : ''}" transform="translate(${x0 + w / 2 + 3} ${M.t + ih + 9}) rotate(-45)" text-anchor="end">${esc(lab)}</text>`;
       g += `<rect x="${M.l + off + i * bw}" y="${M.t}" width="${bw}" height="${ih + M.b}" fill="transparent"/></g>`;
     });
     g += `<line class="zero" x1="${M.l}" x2="${W - M.r}" y1="${sy(0)}" y2="${sy(0)}"/>`;
     const legend = opts.parts ? `<div class="legend">${opts.parts.map((p, j) => `<span><i class="dot" style="background:${p.color === 'lab' ? css('--fg') : p.color};${p.color === 'lab' ? `opacity:${1 - j * 0.3}` : ''}"></i>${esc(p.label)}</span>`).join('')}</div>` : '';
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>${legend}`;
+    const nNa = items.filter(d => d.na).length, nAlt = items.filter(d => d.faint).length;
+    const foot = (nNa ? `<p class="note nafoot">n/a: Artificial Analysis has not evaluated ${nNa} of the ${items.length} selected models on this.</p>` : '') + (nAlt ? `<p class="note nafoot">* value from another effort level of the same model (hover for which).</p>` : '');
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>${legend}${foot}`;
     bindTips(el, k => { const d = items[+k]; if (!d) return null; if (d.na) return `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>No data for this metric on Artificial Analysis`; if (opts.tip) return opts.tip(d); let t = `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>${esc(opts.unit || '')} <b class="in">${esc(fmt(d.v))}</b>`; if (opts.parts) t += opts.parts.map(p => `<br><span>${esc(p.label)}:</span> ${esc(fmt(d.parts[p.key] || 0))}`).join(''); return t; }, k => items[+k] && opts.click && opts.click(items[+k]));
   }
 

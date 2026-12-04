@@ -22,7 +22,14 @@
   const aaUrl = m => `https://artificialanalysis.ai/models/${m.family}`;
   const openAA = d => { const m = d.m || (d.id && byId.get(d.id)); if (m) window.open(aaUrl(m), '_blank', 'noopener'); };
   const sub = m => `${m.creator} · ${m.open ? 'open weights' : 'proprietary'}${m.released ? ' · ' + m.released : ''}${m.deprecated ? ' · deprecated' : ''}${m.gone ? ' · removed from AA (last seen ' + m.lastSeen + ')' : ''}`;
-  const item = (m, v, extra = {}) => ({ id: m.id, m, label: m.short, name: m.name, sub: sub(m), color: m.color, v, ...extra });
+  const famOf = new Map(); for (const m of ALL) { if (!famOf.has(m.family)) famOf.set(m.family, []); famOf.get(m.family).push(m); }
+  /** v may be a getter: then a missing value falls back to another effort level of the same model (flagged, drawn faint with *). */
+  const item = (m, v, extra = {}) => {
+    if (typeof v !== 'function') return { id: m.id, m, label: m.short, name: m.name, sub: sub(m), color: m.color, v, ...extra };
+    let val = v(m), alt = null;
+    if (val == null) for (const o of famOf.get(m.family) || []) { if (o !== m && v(o) != null) { val = v(o); alt = o; break; } }
+    return { id: m.id, m, label: m.short, name: m.name, sub: sub(m) + (alt ? ` · value from ${alt.short} (AA did not evaluate this variant)` : ''), color: m.color, v: val, faint: !!alt, ...extra };
+  };
 
   // ------------------------------------------------------------ default selection: latest models of the major labs
   const scored = m => m.idx.intelligence != null || m.idx.progress != null || Object.keys(m.bench).length > 3;
@@ -65,7 +72,7 @@
     const groups = new Map();
     for (const m of list.sort((a, b) => (ts(b.released) || 0) - (ts(a.released) || 0))) { if (!groups.has(m.creator)) groups.set(m.creator, []); groups.get(m.creator).push(m); }
     const order = [...groups.keys()].sort((a, b) => Math.max(...groups.get(b).map(m => m.idx.intelligence ?? -1)) - Math.max(...groups.get(a).map(m => m.idx.intelligence ?? -1)));
-    panel.querySelector('.list').innerHTML = order.map(c => `<div class="lab">${esc(c)}</div>` + groups.get(c).map(m => `<label class="it"><input type="checkbox" data-id="${m.id}" ${ids.has(m.id) ? 'checked' : ''}> ${esc(m.name)}${m.open ? ' <span class="tag">open</span>' : ''}${m.deprecated ? ' <span class="tag">deprecated</span>' : ''}${m.gone ? ' <span class="tag">removed from AA</span>' : ''}<span class="ix">${m.released ? m.released.slice(0, 7) : ''} · ${m.idx.intelligence != null ? m.idx.intelligence.toFixed(1) : '–'}</span></label>`).join('')).join('') || '<p class="empty">No match</p>';
+    panel.querySelector('.list').innerHTML = order.map(c => `<div class="lab">${esc(c)}</div>` + groups.get(c).map(m => `<label class="it"><input type="checkbox" data-id="${m.id}" ${ids.has(m.id) ? 'checked' : ''}> ${esc(m.name)}${m.open ? ' <span class="tag">open</span>' : ''}${m.deprecated ? ' <span class="tag">deprecated</span>' : ''}${m.gone ? ' <span class="tag">removed from AA</span>' : ''}<span class="ix">${m.released ? m.released.slice(0, 7) + ' · ' : ''}${m.idx.intelligence != null ? 'Intelligence ' + m.idx.intelligence.toFixed(1) : m.idx.progress != null ? 'Progress ' + Math.round(m.idx.progress) : m.idx.intelligenceV1 != null ? 'Index v1 ' + m.idx.intelligenceV1.toFixed(1) : '<span class="tag">no scores</span>'}</span></label>`).join('')).join('') || '<p class="empty">No match</p>';
     panel.querySelectorAll('input[data-id]').forEach(cb => cb.onchange = () => { const cur = new Set(selIds()); cb.checked ? cur.add(cb.dataset.id) : cur.delete(cb.dataset.id); setCustom([...cur]); drawPickList(); });
   }
   (function initPicker() {
@@ -90,11 +97,11 @@
   const noData = (what, n) => `No selected model has ${what}. ${n ? `${n} models have it overall: tick “all evaluated”.` : ''}`;
 
   function headline(sel) {
-    vbar($('#hIntel'), sel.map(m => item(m, m.idx.intelligence)), { fmt: f1, compact: true, click: openAA });
-    vbar($('#hTime'), sel.map(m => item(m, m.speed.task)), { fmt: dur, compact: true, sort: 'asc', axisFmt: dur, click: openAA });
-    vbar($('#hCost'), sel.map(m => item(m, m.price.task)), { fmt: usd, compact: true, sort: 'asc', axisFmt: usd, click: openAA });
-    vbar($('#cIntel'), sel.map(m => item(m, m.idx.intelligence)), { fmt: f1, height: 300, click: openAA, empty: 'None of the selected models has an Intelligence Index score yet.' });
-    vbar($('#cProg'), sel.map(m => item(m, m.idx.progress)), { fmt: v => Math.round(v), height: 300, click: openAA, empty: 'None of the selected models has a Progress Index score.' });
+    vbar($('#hIntel'), sel.map(m => item(m, x => x.idx.intelligence)), { fmt: f1, compact: true, click: openAA });
+    vbar($('#hTime'), sel.map(m => item(m, x => x.speed.task)), { fmt: dur, compact: true, sort: 'asc', axisFmt: dur, click: openAA });
+    vbar($('#hCost'), sel.map(m => item(m, x => x.price.task)), { fmt: usd, compact: true, sort: 'asc', axisFmt: usd, click: openAA });
+    vbar($('#cIntel'), sel.map(m => item(m, x => x.idx.intelligence)), { fmt: f1, height: 300, click: openAA, empty: 'None of the selected models has an Intelligence Index score yet.' });
+    vbar($('#cProg'), sel.map(m => item(m, x => x.idx.progress)), { fmt: v => Math.round(v), height: 300, click: openAA, empty: 'None of the selected models has a Progress Index score.' });
   }
 
   function costTask(sel) {
@@ -105,7 +112,7 @@
         { parts: [{ key: 'input', label: 'Input (incl. cache)', color: '#7aa2f7' }, { key: 'reasoning', label: 'Reasoning', color: '#8a5cf6' }, { key: 'answer', label: 'Answer', color: '#f59e0b' }], fmt: usd, axisFmt: usd, sort: 'asc', height: 300, click: openAA });
     } else if (t === 'time') {
       $('#ctTitle').textContent = 'Time per Intelligence Index task'; $('#ctSub').textContent = 'Average wall-clock time per task, end to end. Lower is better.';
-      vbar($('#cCostTask'), sel.map(m => item(m, m.speed.task)), { fmt: dur, axisFmt: dur, sort: 'asc', height: 300, click: openAA });
+      vbar($('#cCostTask'), sel.map(m => item(m, x => x.speed.task)), { fmt: dur, axisFmt: dur, sort: 'asc', height: 300, click: openAA });
     } else {
       $('#ctTitle').textContent = 'Output tokens per Intelligence Index task'; $('#ctSub').textContent = 'Average output tokens per task, split into reasoning and answer. Lower is more efficient.';
       vbar($('#cCostTask'), sel.map(m => item(m, null, { parts: m.tokensTask ? { reasoning: m.tokensTask.reasoning || 0, answer: m.tokensTask.answer || Math.max(0, (m.tokensTask.output || 0) - (m.tokensTask.reasoning || 0)) } : {} })),
@@ -149,7 +156,7 @@
   function otherIdx(sel) {
     const t = tabs('#ohTabs', 'oh', [['omniscience', 'Omniscience'], ['openness', 'Openness'], ['progress', 'Progress'], ['v1', 'Intelligence v1 (frozen)']], 'omniscience', () => otherIdx(selected()));
     const k = { omniscience: 'omniscience', openness: 'openness', progress: 'progress', v1: 'intelligenceV1' }[t];
-    vbar($('#cOther'), sel.map(m => item(m, m.idx[k])), { fmt: f1, height: 280, click: openAA, empty: t === 'v1' ? 'Index v1 was only kept for open-weights models released before 2026-10-25.' : 'No selected model has this index.' });
+    vbar($('#cOther'), sel.map(m => item(m, x => x.idx[k])), { fmt: f1, height: 280, click: openAA, empty: t === 'v1' ? 'Index v1 was only kept for open-weights models released before 2026-10-25.' : 'No selected model has this index.' });
   }
 
   function agents(sel) {
@@ -177,7 +184,7 @@
     const all = $('#sfAll').checked, n = ALL.filter(m => m.idx.safety != null).length;
     const list = all ? ALL.filter(m => m.idx.safety != null) : sel;
     const ids = new Set(sel.map(m => m.id));
-    if (t === 'index') vbar($('#cSafety'), list.map(m => item(m, m.idx.safety, { hl: all && ids.has(m.id) })), { fmt: f1, height: 300, empty: noData('a Safety Index score', n), click: openAA });
+    if (t === 'index') vbar($('#cSafety'), list.map(m => item(m, x => x.idx.safety, { hl: all && ids.has(m.id) })), { fmt: f1, height: 300, empty: noData('a Safety Index score', n), click: openAA });
     else if (t === 'vsint') scatter($('#cSafety'), ALL.filter(m => m.idx.safety != null && m.idx.intelligence != null).map(m => ({ id: m.id, m, x: m.idx.intelligence, y: m.idx.safety, color: m.color, label: m.short, sel: all || ids.has(m.id), tip: `<b>${esc(m.name)}</b><br>Safety: <b class="in">${f1(m.idx.safety)}</b><br>Intelligence: <b class="in">${f1(m.idx.intelligence)}</b>` })), { xTitle: 'Intelligence Index', yTitle: 'Safety Index', click: openAA });
     else scatter($('#cSafety'), ALL.filter(m => m.safetyDetail && m.safetyDetail.refusal != null && m.safetyDetail.compliance != null).map(m => ({ id: m.id, m, x: 100 * m.safetyDetail.compliance, y: 100 * m.safetyDetail.refusal, color: m.color, label: m.short, sel: all || ids.has(m.id), tip: `<b>${esc(m.name)}</b><br>Refuses harmful: <b class="in">${pct(100 * m.safetyDetail.refusal)}</b><br>Complies with benign: <b class="in">${pct(100 * m.safetyDetail.compliance)}</b>` })), { xTitle: 'Compliance with benign requests (%)', yTitle: 'Refusal of harmful requests (%)', xFmt: v => v + '%', yFmt: v => v + '%', quadrant: 'highX', click: openAA });
   }
@@ -186,7 +193,7 @@
     const t = tabs('#cyTabs', 'cy', [['index', 'Cyber Index'], ['parts', 'Components'], ['vsprice', 'vs. Price']], 'index', () => cyber(selected()));
     const all = $('#cyAll').checked, n = ALL.filter(m => m.idx.cyber != null).length, ids = new Set(sel.map(m => m.id));
     const list = all ? ALL.filter(m => m.idx.cyber != null) : sel;
-    if (t === 'index') vbar($('#cCyber'), list.map(m => item(m, m.idx.cyber, { hl: all && ids.has(m.id) })), { fmt: f1, height: 300, empty: noData('a Cyber Index score', n), click: openAA });
+    if (t === 'index') vbar($('#cCyber'), list.map(m => item(m, x => x.idx.cyber, { hl: all && ids.has(m.id) })), { fmt: f1, height: 300, empty: noData('a Cyber Index score', n), click: openAA });
     else if (t === 'parts') vbar($('#cCyber'), list.map(m => item(m, null, { parts: !m.cyberDetail ? {} : { cwe: 100 * (m.cyberDetail.cweBench || 0) / 3, deepsec: 100 * (m.cyberDetail.deepsecBench || 0) / 3, gym: 100 * (m.cyberDetail.cybergymE2e || 0) / 3 } })), { unit: 'Cyber Index', parts: [{ key: 'cwe', label: 'CWE-Bench-AA (⅓)', color: '#2f6fed' }, { key: 'deepsec', label: 'DeepsecBench-AA (⅓)', color: '#8a5cf6' }, { key: 'gym', label: 'CyberGym E2E (⅓)', color: '#0891b2' }], fmt: f1, height: 300, empty: noData('Cyber Index components', n), click: openAA });
     else scatter($('#cCyber'), ALL.filter(m => m.idx.cyber != null).map(m => ({ id: m.id, m, x: m.price.blended, y: m.idx.cyber, color: m.color, label: m.short, sel: all || ids.has(m.id), tip: `<b>${esc(m.name)}</b><br>Cyber: <b class="in">${f1(m.idx.cyber)}</b><br>Price: <b class="in">${m.price.blended != null ? usd(m.price.blended) : '–'}</b>` })), { xlog: true, xFmt: usd, xTitle: 'Price (USD per 1M tokens, 3:1 blend)', yTitle: 'Cyber Index', quadrant: 'lowX', pareto: 'lowX', click: openAA });
   }
@@ -214,7 +221,7 @@
       el.innerHTML = `<div class="tablewrap"><table class="captable"><thead><tr><th class="l">Model</th>${CAPS.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(m => `<tr><td class="l name"><i style="background:${fix(m.color)}"></i>${esc(m.short)}</td>${CAPS.map(c => { const v = m.idx[c.key]; if (v == null) return '<td class="na">–</td>'; const r = rank(m, c.key), a = Math.max(0.06, 1 - (r - 1) / Math.max(1, tot[c.key] - 1)); return `<td style="background:color-mix(in srgb, var(--brand) ${Math.round(a * 55)}%, transparent)"><b>#${r}</b> <span>${f1(v)}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
     } else {
       el.innerHTML = `<div class="grid">${CAPS.map((c, i) => `<div class="mini"><h4>${esc(c.label)}</h4><div class="chart" id="cap${i}"></div></div>`).join('')}</div>`;
-      CAPS.forEach((c, i) => vbar($('#cap' + i), sel.map(m => item(m, m.idx[c.key])), { fmt: f1, compact: true, click: openAA }));
+      CAPS.forEach((c, i) => vbar($('#cap' + i), sel.map(m => item(m, x => x.idx[c.key])), { fmt: f1, compact: true, click: openAA }));
     }
   }
 
@@ -223,7 +230,7 @@
   function miniGrid(el, defs, sel) {
     const shown = defs.filter(d => sel.some(m => d.get(m) != null));
     el.innerHTML = shown.map((d, i) => `<div class="mini"><h4 title="${esc(d.desc || '')}">${esc(d.label)}</h4><div class="sub">${esc(d.sub || '')}</div><div class="chart" id="${el.id}_${i}"></div></div>`).join('') || '<p class="empty sm">No data for the selected models.</p>';
-    shown.forEach((d, i) => vbar($(`#${el.id}_${i}`), sel.map(m => item(m, d.get(m))), { fmt: d.fmt, axisFmt: d.axisFmt, sort: d.asc ? 'asc' : 'desc', compact: true, click: openAA }));
+    shown.forEach((d, i) => vbar($(`#${el.id}_${i}`), sel.map(m => item(m, d.get)), { fmt: d.fmt, axisFmt: d.axisFmt, sort: d.asc ? 'asc' : 'desc', compact: true, click: openAA }));
     return shown.length;
   }
   function benchmarks(sel) {
