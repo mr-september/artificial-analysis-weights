@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All AI Indexes</title>
+<meta name="description" content="Every Artificial Analysis index and benchmark for every LLM it lists, open and proprietary: bar charts, scatter plots and a full table. Unofficial.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238040fb'/%3E%3Crect x='7' y='16' width='4' height='9' fill='%23fff'/%3E%3Crect x='14' y='9' width='4' height='16' fill='%23ff7a33'/%3E%3Crect x='21' y='12' width='4' height='13' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/indexes.css">
+<script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('theme');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="./" title="Open-weights chart"><i></i></a>
+  <nav class="sections" aria-label="Sections">
+    <a href="./" data-t="navWeights">Open weights</a>
+    <a href="#overview" data-t="navOverview">Overview</a>
+    <a href="#explore" data-t="navExplore">Explore</a>
+    <a href="#scatter" data-t="navScatter">Scatter</a>
+    <a href="#agents" data-t="navAgents">Agents</a>
+    <a href="#table" data-t="navTable">Table</a>
+  </nav>
+  <nav>
+    <button id="lang" title="Idioma / Language">ES</button>
+    <button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </nav>
+</div></div>
+
+<main class="wrap" id="top">
+  <section class="hero">
+    <h1 data-t="title">Every index, every model</h1>
+    <p data-t="subtitle">All Artificial Analysis indexes and benchmarks for every LLM it lists, open and proprietary.</p>
+    <p class="note" id="updated"></p>
+  </section>
+
+  <section class="card sticky-pick" id="picker">
+    <div class="controls">
+      <div class="setbar">
+        <span class="lbl" data-t="models">Models</span>
+        <div class="seg" id="presets"></div>
+        <button class="chip" id="pickBtn" aria-expanded="false" data-t="choose">Choose models…</button>
+        <button class="chip" id="shareBtn" data-t="share">Copy link</button>
+        <div class="popover pickpanel ipick" id="pickPanel" hidden></div>
+      </div>
+      <div class="tools">
+        <div class="seg" id="weights"></div>
+        <label class="tog"><input type="checkbox" id="showDep"> <span data-t="deprecated">deprecated</span></label>
+      </div>
+    </div>
+    <div class="selchips" id="selchips"></div>
+  </section>
+
+  <section class="card" id="overview">
+    <header><h2 data-t="overview">Overview</h2><span class="count" id="ovcount"></span></header>
+    <div class="seg" id="ovgroup"></div>
+    <div class="grid" id="ovgrid"></div>
+  </section>
+
+  <section class="card" id="explore">
+    <header>
+      <h2 data-t="explore">Explore one metric</h2>
+      <div class="tools">
+        <select id="metric" aria-label="Metric"></select>
+        <div class="seg" id="orient"></div>
+      </div>
+    </header>
+    <p class="note" id="metricDesc"></p>
+    <div class="chart" id="bigbar"></div>
+  </section>
+
+  <section class="card" id="caps">
+    <header><h2 data-t="caps">Capability indexes</h2></header>
+    <p class="note" data-t="capsNote">Finance, strategy, legal, healthcare, engineering and economics, side by side for the selected models.</p>
+    <div class="chart" id="capchart"></div>
+    <div class="legend" id="capLegend"></div>
+  </section>
+
+  <section class="card" id="scatter">
+    <header>
+      <h2 data-t="scatter">Scatter</h2>
+      <div class="tools">
+        <label class="tog">Y <select id="sy"></select></label>
+        <label class="tog">X <select id="sx"></select></label>
+        <div class="seg" id="sxscale"></div>
+        <label class="tog"><input type="checkbox" id="sAll"> <span data-t="allModels">all models</span></label>
+      </div>
+    </header>
+    <div class="chips" id="scpresets"></div>
+    <div class="chart" id="scat"></div>
+    <div class="legend" id="scatLegend"></div>
+  </section>
+
+  <section class="card" id="agents">
+    <header><h2 data-t="agents">Coding agents and search APIs</h2></header>
+    <h3 data-t="coding">Coding Agent Index</h3>
+    <div class="chart" id="codingChart"></div>
+    <h3 data-t="search">Search API quality index</h3>
+    <div class="chart" id="searchChart"></div>
+    <h3 data-t="decisionT">Decision Index (decision models)</h3>
+    <div class="chart" id="decisionChart"></div>
+  </section>
+
+  <section class="card" id="table">
+    <header>
+      <h2 data-t="table">All data</h2>
+      <div class="tools">
+        <div class="seg" id="tcols"></div>
+        <label class="tog"><input type="checkbox" id="tSel"> <span data-t="onlySel">only selected</span></label>
+        <input type="search" id="q" placeholder="Filter" aria-label="Filter">
+        <button class="chip" id="csvBtn">CSV</button>
+      </div>
+    </header>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </section>
+
+  <footer>
+    <p><span data-t="footer">Data: Artificial Analysis (artificialanalysis.ai). Unofficial and not affiliated with Artificial Analysis. Refreshed by this server's sync job.</span> <a href="https://artificialanalysis.ai/" target="_blank" rel="noopener">artificialanalysis.ai ↗</a></p>
+  </footer>
+</main>
+<script src="assets/indexes.js"></script>
+</body>
+</html>

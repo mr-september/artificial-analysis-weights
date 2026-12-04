@@ -24,6 +24,15 @@
 
 ---
 
+## This fork: every index, every model
+
+This fork (kroryan/artificial-analysis-weights) adds an **all-indexes dashboard** (`indexes.html`) and a working scraper:
+
+- **Every index Artificial Analysis publishes, for every LLM it lists (open and proprietary):** Intelligence, Omniscience, Progress, Openness, Cyber, Safety, Decision (+ accuracy), the six capability indexes (Finance & Accounting, Strategy & Ops, Legal, Healthcare & Medical, Engineering, Economics), all ~40 benchmark scores, prices, cost and time per index task, output speed, latency, context window and parameter counts. Plus the Coding Agent Index (agent + model) and the Search API quality index.
+- **Charts like artificialanalysis.ai:** small-multiple bar charts per group, one big bar chart for any metric, grouped capability bars, a scatter of any metric against any other (price, speed, cost per task, size, release date… lin/log), and a sortable table with CSV export. Pick models one by one or with presets; `indexes.html?models=claude-opus-5-5,gpt-6-2-astra,...` takes the same `models=` list as AA links. English / Spanish, light / dark.
+- **Scraper fix.** AA changed its leaderboard layout in November 2026 and the original `scrape_aa.py` returned no rows. `scripts/scrape_all.py` reads the new layout, every model-family page (cached in `data/cache/`, refetched only when a family changes or after 7 days, 1.5 s between requests) and the index pages, and writes `data/all_models.json` plus the `aa_open.json` / `aa_closed.json` rows `update.py` still uses.
+- **Self-hosting.** `python3 scripts/serve.py` serves only the site files on `0.0.0.0:8765` (`AAW_HOST` / `AAW_PORT`). `python3 scripts/update.py` refreshes everything; on the author's server a systemd timer runs it daily and Server Panel exposes start/stop, "sync data now" and "update code".
+
 ## What it shows
 
 - **Intelligence vs parameters.** The Intelligence Index against total or active parameters, log or linear. The dashed line is the frontier: no smaller model scores higher. Frontier models are always shown, whichever model set you pick. A MoE's *active* parameters set its speed, its *total* parameters set its memory.

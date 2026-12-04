@@ -11,7 +11,7 @@ import datetime as dt, json, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hf, scrape_aa
+import hf, scrape_all
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 HF_CACHE = DATA / "hf_cache.json"
@@ -27,25 +27,12 @@ def load(p, default):
     return json.loads(p.read_text(encoding="utf8")) if p.exists() else default
 
 
-def aa_params(slugs):
-    """slug -> AA model object (parameters etc.). Every model page embeds the whole catalogue."""
-    for slug in slugs:
-        try:
-            text = scrape_aa.flight_text(scrape_aa.fetch(f"https://artificialanalysis.ai/models/{slug}"))
-        except Exception as e:  # noqa: BLE001
-            print(f"page {slug} failed: {e}", file=sys.stderr)
-            continue
-        out = {}
-        for m in re.finditer(r'\{"id":"[0-9a-f-]{36}","slug":"', text):
-            try:
-                o = json.JSONDecoder().raw_decode(text[m.start():])[0]
-            except ValueError:
-                continue
-            if "parameters" in o:
-                out[o["slug"]] = o
-        if len(out) > 100:
-            return out
-    sys.exit("could not read parameters from any AA model page")
+def aa_params():
+    """slug -> AA model object (parameters, active parameters, licence, weights URL, benchmarks) from the family-page cache."""
+    out = scrape_all.catalogue()
+    if len(out) < 100:
+        sys.exit(f"only {len(out)} models in the AA family-page cache")
+    return out
 
 
 def fit_projection(fams, v1best, min_pairs=8):
@@ -107,10 +94,9 @@ def proprietary_frontier(window_days=120, lab_floor=45.0, tier_floor=35.0):
 
 
 def main():
-    scrape_aa.main()
+    scrape_all.main(sys.argv[1:])
     rows = json.loads((DATA / "aa_open.json").read_text(encoding="utf8"))
-    top = [r["slug"] for r in sorted(rows, key=lambda r: -(r["index"] or 0))]
-    aa = aa_params(top[:5])
+    aa = aa_params()
     overrides = {k: v for k, v in load(DATA / "overrides.json", {}).items() if not k.startswith("_")}
     cache = load(HF_CACHE, {})
 
