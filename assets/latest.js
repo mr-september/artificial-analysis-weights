@@ -2,8 +2,9 @@
 (function () {
   const day = 864e5, ts = d => (d ? Date.parse(d) : null);
   const LABS = [
-    { key: 'anthropic', re: /^anthropic$/i, max: 4 }, { key: 'openai', re: /^openai$/i, max: 4 }, { key: 'google', re: /^google/i, max: 4 },
-    { key: 'qwen', re: /^(alibaba|qwen)/i, max: 3 }, { key: 'kimi', re: /^(kimi|moonshot)/i, max: 2 }, { key: 'glm', re: /^(z ?ai|zhipu)/i, max: 2 },
+    // 15 models in total: 3 + 3 + 3 + 2 + 1 + 1 + 2
+    { key: 'anthropic', re: /^anthropic$/i, max: 3 }, { key: 'openai', re: /^openai$/i, max: 3 }, { key: 'google', re: /^google/i, max: 3 },
+    { key: 'qwen', re: /^(alibaba|qwen)/i, max: 2 }, { key: 'kimi', re: /^(kimi|moonshot)/i, max: 1 }, { key: 'glm', re: /^(z ?ai|zhipu)/i, max: 1 },
     { key: 'deepseek', re: /^deepseek/i, max: 2 },
   ];
   const scored = m => m.idx.intelligence != null || m.idx.progress != null || Object.keys(m.bench).length > 3;
@@ -25,7 +26,7 @@
       const pick = [newestFam, ...recent.filter(m => m !== newestFam)].slice(0, lab.max);
       out.push(...pick.sort((a, b) => (b.idx.intelligence ?? -1) - (a.idx.intelligence ?? -1)));
     }
-    return out.map(m => m.id);
+    return out.slice(0, 15).map(m => m.id);
   }
   window.latestDefaults = latestDefaults;
 })();

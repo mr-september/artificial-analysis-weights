@@ -94,33 +94,36 @@
     vbar($('#hTime'), sel.map(m => item(m, m.speed.task)), { fmt: dur, compact: true, sort: 'asc', axisFmt: dur, click: openAA });
     vbar($('#hCost'), sel.map(m => item(m, m.price.task)), { fmt: usd, compact: true, sort: 'asc', axisFmt: usd, click: openAA });
     vbar($('#cIntel'), sel.map(m => item(m, m.idx.intelligence)), { fmt: f1, height: 300, click: openAA, empty: 'None of the selected models has an Intelligence Index score yet.' });
+    vbar($('#cProg'), sel.map(m => item(m, m.idx.progress)), { fmt: v => Math.round(v), height: 300, click: openAA, empty: 'None of the selected models has a Progress Index score.' });
   }
 
   function costTask(sel) {
     const t = tabs('#ctTabs', 'ct', [['cost', 'Cost per task'], ['time', 'Time per task'], ['tokens', 'Output tokens per task']], 'cost', () => costTask(selected()));
     if (t === 'cost') {
       $('#ctTitle').textContent = 'Cost to run the Intelligence Index, by token type'; $('#ctSub').textContent = 'USD per Intelligence Index task, split into input (incl. cache), reasoning and answer tokens. Lower is better.';
-      vbar($('#cCostTask'), sel.filter(m => m.costTask).map(m => item(m, null, { parts: { input: m.costTask.input || 0, reasoning: m.costTask.reasoning || 0, answer: m.costTask.answer || 0 } })),
+      vbar($('#cCostTask'), sel.map(m => item(m, null, { parts: m.costTask ? { input: m.costTask.input || 0, reasoning: m.costTask.reasoning || 0, answer: m.costTask.answer || 0 } : {} })),
         { parts: [{ key: 'input', label: 'Input (incl. cache)', color: '#7aa2f7' }, { key: 'reasoning', label: 'Reasoning', color: '#8a5cf6' }, { key: 'answer', label: 'Answer', color: '#f59e0b' }], fmt: usd, axisFmt: usd, sort: 'asc', height: 300, click: openAA });
     } else if (t === 'time') {
       $('#ctTitle').textContent = 'Time per Intelligence Index task'; $('#ctSub').textContent = 'Average wall-clock time per task, end to end. Lower is better.';
       vbar($('#cCostTask'), sel.map(m => item(m, m.speed.task)), { fmt: dur, axisFmt: dur, sort: 'asc', height: 300, click: openAA });
     } else {
       $('#ctTitle').textContent = 'Output tokens per Intelligence Index task'; $('#ctSub').textContent = 'Average output tokens per task, split into reasoning and answer. Lower is more efficient.';
-      vbar($('#cCostTask'), sel.filter(m => m.tokensTask).map(m => item(m, null, { parts: { reasoning: m.tokensTask.reasoning || 0, answer: m.tokensTask.answer || Math.max(0, (m.tokensTask.output || 0) - (m.tokensTask.reasoning || 0)) } })),
+      vbar($('#cCostTask'), sel.map(m => item(m, null, { parts: m.tokensTask ? { reasoning: m.tokensTask.reasoning || 0, answer: m.tokensTask.answer || Math.max(0, (m.tokensTask.output || 0) - (m.tokensTask.reasoning || 0)) } : {} })),
         { parts: [{ key: 'reasoning', label: 'Reasoning tokens', color: '#8a5cf6' }, { key: 'answer', label: 'Answer tokens', color: '#f59e0b' }], fmt: tok, axisFmt: tok, sort: 'asc', height: 300, click: openAA });
     }
   }
 
   function scatterSec(sel) {
+    const yk = tabs('#scY', 'scy', [['intelligence', 'Y: Intelligence Index'], ['progress', 'Y: Progress Index (all eras)']], 'intelligence', () => scatterSec(selected()));
+    const Y = yk === 'progress' ? ['Artificial Analysis Progress Index', m => m.idx.progress, v => Math.round(v)] : ['Artificial Analysis Intelligence Index', m => m.idx.intelligence, f1];
     const t = tabs('#scTabs', 'sc', [['cost', 'vs. Cost per task'], ['time', 'vs. Time per task'], ['price', 'vs. Price'], ['speed', 'vs. Output speed'], ['date', 'vs. Release date']], 'cost', () => scatterSec(selected()));
     const ids = new Set(sel.map(m => m.id));
     const X = { cost: ['Cost per Intelligence Index task (USD)', m => m.price.task, true, usd, 'lowX'], time: ['Time per Intelligence Index task', m => m.speed.task, true, dur, 'lowX'], price: ['Price (USD per 1M tokens, 3:1 blend)', m => m.price.blended, true, usd, 'lowX'], speed: ['Output speed (tokens/s)', m => m.speed.tps, true, v => Math.round(v), 'highX'], date: ['Release date', m => ts(m.released), false, null, null] }[t];
-    $('#scTitle').textContent = `Intelligence vs. ${X[0].replace(/ \(.*/, '').toLowerCase()}`;
+    $('#scTitle').textContent = `${yk === 'progress' ? 'Progress Index' : 'Intelligence'} vs. ${X[0].replace(/ \(.*/, '').toLowerCase()}`;
     $('#scSub').textContent = t === 'date' ? 'Every scored model by release date; the selected ones are coloured.' : `Selected models in colour, every other scored model in grey. The shaded area is the most attractive quadrant (split at the medians of the selected models); the dashed line is the Pareto frontier.`;
-    const pts = ALL.filter(m => m.idx.intelligence != null && (ids.has(m.id) || !m.deprecated)).map(m => ({ id: m.id, m, x: X[1](m), y: m.idx.intelligence, color: m.color, label: m.short, sel: ids.has(m.id), tip: `<b>${esc(m.name)}</b><span>${esc(sub(m))}</span><br>Intelligence: <b class="in">${f1(m.idx.intelligence)}</b><br>${esc(X[0])}: <b class="in">${X[1](m) == null ? '–' : t === 'date' ? m.released : (X[3] || f1)(X[1](m))}</b>` }));
-    scatter($('#cScatter'), pts, { xlog: X[2], xDate: t === 'date', xTitle: X[0], yTitle: 'Artificial Analysis Intelligence Index', xFmt: X[3], quadrant: X[4], pareto: X[4], click: openAA });
-    const labs = [...new Map(sel.filter(m => X[1](m) != null && m.idx.intelligence != null).map(m => [m.creator, m.color])).entries()];
+    const pts = ALL.filter(m => ids.has(m.id) || Y[1](m) != null).map(m => ({ id: m.id, m, x: X[1](m), y: Y[1](m), color: m.color, label: m.short, sel: ids.has(m.id), tip: `<b>${esc(m.name)}</b><span>${esc(sub(m))}</span><br>${esc(Y[0])}: <b class="in">${Y[1](m) == null ? '–' : Y[2](Y[1](m))}</b><br>${esc(X[0])}: <b class="in">${X[1](m) == null ? '–' : t === 'date' ? m.released : (X[3] || f1)(X[1](m))}</b>` }));
+    scatter($('#cScatter'), pts, { xlog: X[2], xDate: t === 'date', xTitle: X[0], yTitle: Y[0], xFmt: X[3], quadrant: X[4], pareto: X[4], click: openAA });
+    const labs = [...new Map(sel.filter(m => X[1](m) != null && Y[1](m) != null).map(m => [m.creator, m.color])).entries()];
     $('#scLegend').innerHTML = labs.map(([c, col]) => `<span><i class="dot" style="background:${fix(col)}"></i>${esc(c)}</span>`).join('') + '<span><i class="dot" style="background:var(--muted);opacity:.4"></i>Other models</span>' + (X[4] ? '<span><svg width="18" height="6"><path d="M0 3H18" stroke="var(--fg)" stroke-dasharray="4 3" stroke-opacity=".5"/></svg>Pareto frontier</span>' : '');
   }
 
@@ -138,7 +141,9 @@
     } else {
       series = [stepSeries('Proprietary', '#2f6fed', ALL.filter(m => !m.open)), stepSeries('Open weights', '#f97316', ALL.filter(m => m.open))];
     }
-    lines($('#cProgress'), series, { yTitle: 'Progress Index', height: 400 });
+    lines($('#cProgress'), series, { yTitle: 'Progress Index', height: 420,
+      marks: sel.filter(m => m.idx.progress != null && m.released).map(m => ({ x: ts(m.released), y: m.idx.progress, label: m.short, color: m.color, sub: m.creator })),
+      missing: sel.filter(m => m.idx.progress == null || !m.released).map(m => m.short) });
   }
 
   function otherIdx(sel) {
@@ -149,14 +154,22 @@
 
   function agents(sel) {
     const t = tabs('#caTabs', 'ca', [['index', 'Index'], ['cost', 'Cost per task'], ['time', 'Run time']], 'index', () => agents(selected()));
-    const all = $('#caAll').checked, keys = new Set(sel.flatMap(m => [m.slug, m.family]));
-    const rows = (data.codingAgents || []).filter(r => all || (r.modelSlug && keys.has(r.modelSlug)));
+    const all = $('#caAll').checked, rows = data.codingAgents || [];
     const get = { index: r => r.index, cost: r => r.cost, time: r => r.time }[t];
+    const fmt = t === 'index' ? f1 : t === 'cost' ? usd : dur;
     $('#caTitle').textContent = t === 'index' ? 'Artificial Analysis Coding Agent Index' : t === 'cost' ? 'Coding agents: average cost per task' : 'Coding agents: average run time per task';
-    $('#caSub').textContent = `Agent harness + model, on FrontierCode 2.0, SWE-Atlas Q&A and Terminal-Bench 4. ${all ? 'All evaluated combinations.' : 'Combinations that use a selected model.'}`;
-    const lab = r => ALL.find(m => m.slug === r.modelSlug || m.family === r.modelSlug);
-    vbar($('#cAgents'), rows.map((r, i) => ({ id: 'a' + i, label: r.label, name: r.label, sub: `${r.agent} · ${r.model || ''}`, color: (lab(r) || {}).color || r.color, v: get(r), m: lab(r) })),
-      { fmt: t === 'index' ? f1 : t === 'cost' ? usd : dur, axisFmt: t === 'cost' ? usd : t === 'time' ? dur : undefined, sort: t === 'index' ? 'desc' : 'asc', height: 300, empty: noData('a Coding Agent Index result', (data.codingAgents || []).length), click: openAA });
+    $('#caSub').textContent = `Agent harness + model, on FrontierCode 2.0, SWE-Atlas Q&A and Terminal-Bench 4. ${all ? 'Every evaluated agent + model combination.' : 'One bar per selected model: its best-scoring agent harness (hover for which).'}`;
+    let items;
+    if (all) {
+      const lab = r => ALL.find(m => m.slug === r.modelSlug || m.family === r.modelSlug);
+      items = rows.map((r, i) => ({ id: 'a' + i, label: r.label, name: r.label, sub: `${r.agent} · ${r.model || ''}`, color: (lab(r) || {}).color || r.color, v: get(r), m: lab(r) }));
+    } else {
+      items = sel.map(m => {
+        const best = rows.filter(r => r.modelSlug && (r.modelSlug === m.slug || r.modelSlug === m.family)).sort((a, b) => b.index - a.index)[0];
+        return item(m, best ? get(best) : null, { sub: best ? `best harness: ${best.agent} (${best.model})` : sub(m) });
+      });
+    }
+    vbar($('#cAgents'), items, { fmt, axisFmt: t === 'cost' ? usd : t === 'time' ? dur : undefined, sort: t === 'index' ? 'desc' : 'asc', height: 300, empty: noData('a Coding Agent Index result', rows.length), click: openAA });
   }
 
   function safety(sel) {
@@ -174,14 +187,15 @@
     const all = $('#cyAll').checked, n = ALL.filter(m => m.idx.cyber != null).length, ids = new Set(sel.map(m => m.id));
     const list = all ? ALL.filter(m => m.idx.cyber != null) : sel;
     if (t === 'index') vbar($('#cCyber'), list.map(m => item(m, m.idx.cyber, { hl: all && ids.has(m.id) })), { fmt: f1, height: 300, empty: noData('a Cyber Index score', n), click: openAA });
-    else if (t === 'parts') vbar($('#cCyber'), list.filter(m => m.cyberDetail).map(m => item(m, null, { parts: { cwe: 100 * (m.cyberDetail.cweBench || 0) / 3, deepsec: 100 * (m.cyberDetail.deepsecBench || 0) / 3, gym: 100 * (m.cyberDetail.cybergymE2e || 0) / 3 } })), { unit: 'Cyber Index', parts: [{ key: 'cwe', label: 'CWE-Bench-AA (⅓)', color: '#2f6fed' }, { key: 'deepsec', label: 'DeepsecBench-AA (⅓)', color: '#8a5cf6' }, { key: 'gym', label: 'CyberGym E2E (⅓)', color: '#0891b2' }], fmt: f1, height: 300, empty: noData('Cyber Index components', n), click: openAA });
+    else if (t === 'parts') vbar($('#cCyber'), list.map(m => item(m, null, { parts: !m.cyberDetail ? {} : { cwe: 100 * (m.cyberDetail.cweBench || 0) / 3, deepsec: 100 * (m.cyberDetail.deepsecBench || 0) / 3, gym: 100 * (m.cyberDetail.cybergymE2e || 0) / 3 } })), { unit: 'Cyber Index', parts: [{ key: 'cwe', label: 'CWE-Bench-AA (⅓)', color: '#2f6fed' }, { key: 'deepsec', label: 'DeepsecBench-AA (⅓)', color: '#8a5cf6' }, { key: 'gym', label: 'CyberGym E2E (⅓)', color: '#0891b2' }], fmt: f1, height: 300, empty: noData('Cyber Index components', n), click: openAA });
     else scatter($('#cCyber'), ALL.filter(m => m.idx.cyber != null).map(m => ({ id: m.id, m, x: m.price.blended, y: m.idx.cyber, color: m.color, label: m.short, sel: all || ids.has(m.id), tip: `<b>${esc(m.name)}</b><br>Cyber: <b class="in">${f1(m.idx.cyber)}</b><br>Price: <b class="in">${m.price.blended != null ? usd(m.price.blended) : '–'}</b>` })), { xlog: true, xFmt: usd, xTitle: 'Price (USD per 1M tokens, 3:1 blend)', yTitle: 'Cyber Index', quadrant: 'lowX', pareto: 'lowX', click: openAA });
   }
 
   function decision(sel) {
     const t = tabs('#deTabs', 'de', [['index', 'Decision Index'], ['accuracy', 'Accuracy'], ['vscost', 'vs. Cost per 1M tasks']], 'index', () => decision(selected()));
     const all = $('#deAll').checked, keys = new Set(sel.flatMap(m => [m.slug, m.family]));
-    const rows = (data.decisionModels || []).filter(r => all || keys.has(r.slug));
+    const dm = data.decisionModels || [];
+    const rows = all ? dm : sel.map(m => dm.find(r => r.slug === m.slug || r.slug === m.family) || { slug: m.slug, name: m.short, creator: m.creator, color: m.color, v: null, acc: null });
     const mk = (r, i, v) => ({ id: 'd' + i, label: r.name || r.slug, name: r.name || r.slug, sub: `${r.creator || ''}${r.host && r.host !== r.creator ? ' via ' + r.host : ''}`, color: r.color, v, m: ALL.find(m => m.slug === r.slug) });
     if (t === 'vscost') scatter($('#cDecision'), (data.decisionModels || []).filter(r => r.cost != null).map((r, i) => ({ id: 'd' + i, x: r.cost * 1e6, y: r.v, color: r.color, label: r.name || r.slug, sel: all || keys.has(r.slug), tip: `<b>${esc(r.name || r.slug)}</b><br>Decision Index: <b class="in">${f1(r.v)}</b><br>Cost per 1M tasks: <b class="in">${usd(r.cost * 1e6)}</b>` })), { xlog: true, xFmt: usd, xTitle: 'Cost per 1M tasks (USD)', yTitle: 'Decision Index', quadrant: 'lowX', pareto: 'lowX' });
     else vbar($('#cDecision'), rows.map((r, i) => mk(r, i, t === 'index' ? r.v : r.acc)), { fmt: f1, height: 300, empty: noData('a Decision Index score', (data.decisionModels || []).length), click: openAA });
@@ -191,8 +205,8 @@
   function caps(sel) {
     const t = tabs('#cpTabs', 'cp', [['rank', 'Rank table'], ['bars', 'Bars']], 'rank', () => caps(selected()));
     const el = $('#cCaps');
-    const rows = sel.filter(m => CAPS.some(c => m.idx[c.key] != null));
-    if (!rows.length) { el.innerHTML = '<p class="empty sm">No selected model has capability index scores.</p>'; return; }
+    const rows = sel;
+    if (!sel.some(m => CAPS.some(c => m.idx[c.key] != null))) { el.innerHTML = '<p class="empty sm">No selected model has capability index scores.</p>'; return; }
     if (t === 'rank') {
       const pool = ALL.filter(m => !m.deprecated);
       const rank = (m, k) => 1 + pool.filter(o => o.idx[k] != null && o.idx[k] > m.idx[k]).length;

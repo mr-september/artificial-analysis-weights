@@ -35,15 +35,19 @@
    */
   function vbar(el, items, opts = {}) {
     const fmt = opts.fmt || (v => short(v));
-    items = items.filter(d => (opts.parts ? opts.parts.some(p => d.parts && d.parts[p.key] > 0) : d.v != null && isFinite(d.v)));
+    // every model passed in gets a slot; models without a value go last as an "n/a" stub, so all charts show the same models
+    const has = d => (opts.parts ? opts.parts.some(p => d.parts && d.parts[p.key] > 0) : d.v != null && isFinite(d.v));
+    const missing = items.filter(d => !has(d)).map(d => ({ ...d, na: true, v: 0 }));
+    items = items.filter(has);
     if (opts.parts) for (const d of items) d.v = opts.parts.reduce((s, p) => s + (d.parts[p.key] || 0), 0);
     if (opts.sort !== false) items.sort((a, b) => (opts.sort === 'asc' ? a.v - b.v : b.v - a.v));
     if (!items.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data for the selected models.')}</p>`; return; }
+    if (opts.keepMissing !== false) items = items.concat(missing);
     const W = Math.max(240, el.clientWidth || 600), n = items.length;
     const longest = Math.min(opts.compact ? 18 : 26, Math.max(...items.map(d => d.label.length)));
     const M = { l: opts.compact ? 34 : 44, r: 8, t: 20, b: Math.max(40, longest * (opts.compact ? 4.4 : 5.2) + 14) };
     const ih = opts.height || (opts.compact ? 170 : 260), H = M.t + ih + M.b, iw = W - M.l - M.r;
-    const lo = Math.min(0, ...items.map(d => d.v)), hiRaw = Math.max(...items.map(d => d.v));
+    const lo = Math.min(0, ...items.map(d => d.v)), hiRaw = Math.max(...items.filter(d => !d.na).map(d => d.v));
     const hi = opts.max != null ? Math.max(opts.max, hiRaw) : niceMax(hiRaw), lo2 = lo < 0 ? -niceMax(-lo) : 0;
     const bw = Math.min(iw / n, opts.compact ? 46 : 62), off = (iw - bw * n) / 2, pad = Math.max(2, Math.min(bw * 0.18, 10));
     const sy = v => M.t + ih - ((v - lo2) / (hi - lo2)) * ih;
@@ -52,22 +56,24 @@
     items.forEach((d, i) => {
       const x0 = M.l + off + i * bw + pad / 2, w = bw - pad, col = fix(d.color);
       g += `<g data-k="${i}">`;
-      if (opts.parts) {
+      if (d.na) {
+        g += `<rect x="${x0}" y="${sy(0) - 14}" width="${w}" height="14" rx="2" fill="var(--soft)" stroke="var(--border)" stroke-dasharray="2 2"/><text class="na" x="${x0 + w / 2}" y="${sy(0) - 18}" text-anchor="middle">n/a</text>`;
+      } else if (opts.parts) {
         let acc = 0;
         opts.parts.forEach((p, j) => { const v = d.parts[p.key] || 0; if (v <= 0) return; const y1 = sy(acc + v), y0 = sy(acc); g += `<rect class="bar" x="${x0}" y="${y1}" width="${w}" height="${Math.max(0.5, y0 - y1)}" fill="${p.color === 'lab' ? col : p.color}" ${p.color === 'lab' ? `fill-opacity="${1 - j * 0.3}"` : ''}/>`; acc += v; });
       } else {
         const y = sy(Math.max(0, d.v)), h = Math.abs(sy(d.v) - sy(0));
         g += `<rect class="bar${d.hl ? ' hl' : ''}" x="${x0}" y="${y}" width="${w}" height="${Math.max(0.5, h)}" rx="${Math.min(2.5, w / 5)}" fill="${col}" ${d.faint ? 'fill-opacity=".35"' : ''}/>`;
       }
-      if (bw >= 16) g += `<text class="val" x="${x0 + w / 2}" y="${sy(Math.max(0, d.v)) - 5}" text-anchor="middle"${bw < 30 ? ' font-size="8.5"' : ''}>${esc(fmt(d.v))}</text>`;
+      if (bw >= 16 && !d.na) g += `<text class="val" x="${x0 + w / 2}" y="${sy(Math.max(0, d.v)) - 5}" text-anchor="middle"${bw < 30 ? ' font-size="8.5"' : ''}>${esc(fmt(d.v))}</text>`;
       const lab = d.label.length > longest ? d.label.slice(0, longest - 1) + '…' : d.label;
-      g += `<text class="mlab${d.hl ? ' hl' : ''}" transform="translate(${x0 + w / 2 + 3} ${M.t + ih + 9}) rotate(-45)" text-anchor="end">${esc(lab)}</text>`;
+      g += `<text class="mlab${d.hl ? ' hl' : ''}${d.na ? ' na' : ''}" transform="translate(${x0 + w / 2 + 3} ${M.t + ih + 9}) rotate(-45)" text-anchor="end">${esc(lab)}</text>`;
       g += `<rect x="${M.l + off + i * bw}" y="${M.t}" width="${bw}" height="${ih + M.b}" fill="transparent"/></g>`;
     });
     g += `<line class="zero" x1="${M.l}" x2="${W - M.r}" y1="${sy(0)}" y2="${sy(0)}"/>`;
     const legend = opts.parts ? `<div class="legend">${opts.parts.map((p, j) => `<span><i class="dot" style="background:${p.color === 'lab' ? css('--fg') : p.color};${p.color === 'lab' ? `opacity:${1 - j * 0.3}` : ''}"></i>${esc(p.label)}</span>`).join('')}</div>` : '';
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>${legend}`;
-    bindTips(el, k => { const d = items[+k]; if (!d) return null; if (opts.tip) return opts.tip(d); let t = `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>${esc(opts.unit || '')} <b class="in">${esc(fmt(d.v))}</b>`; if (opts.parts) t += opts.parts.map(p => `<br><span>${esc(p.label)}:</span> ${esc(fmt(d.parts[p.key] || 0))}`).join(''); return t; }, k => items[+k] && opts.click && opts.click(items[+k]));
+    bindTips(el, k => { const d = items[+k]; if (!d) return null; if (d.na) return `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>No data for this metric on Artificial Analysis`; if (opts.tip) return opts.tip(d); let t = `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>${esc(opts.unit || '')} <b class="in">${esc(fmt(d.v))}</b>`; if (opts.parts) t += opts.parts.map(p => `<br><span>${esc(p.label)}:</span> ${esc(fmt(d.parts[p.key] || 0))}`).join(''); return t; }, k => items[+k] && opts.click && opts.click(items[+k]));
   }
 
   /**
@@ -75,6 +81,7 @@
    * quadrant: 'lowX' (top-left is attractive: high y, low x) | 'highX', pareto: same values, labels (bool)
    */
   function scatter(el, pts, opts = {}) {
+    const notPlotted = pts.filter(p => p.sel && !(p.x != null && p.y != null && isFinite(p.x) && isFinite(p.y) && (!opts.xlog || p.x > 0))).map(p => p.label);
     pts = pts.filter(p => p.x != null && p.y != null && isFinite(p.x) && isFinite(p.y) && (!opts.xlog || p.x > 0));
     if (!pts.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data for the selected models.')}</p>`; return; }
     const W = Math.max(260, el.clientWidth || 600), H = opts.height || Math.min(520, Math.max(320, W * 0.52)), M = { l: 54, r: 20, t: 14, b: 46 };
@@ -121,7 +128,7 @@
         boxes.push(b); g += `<text class="plabel" x="${px + dx}" y="${py + dy}" text-anchor="${an}">${esc(p.label)}</text>`; break;
       }
     }
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>` + (notPlotted.length ? `<p class="note">Not plotted, no data for one of the axes: ${notPlotted.map(esc).join(', ')}</p>` : '');
     bindTips(el, k => pts[+k] && (pts[+k].tip || `<b>${esc(pts[+k].label)}</b>`), k => pts[+k] && opts.click && opts.click(pts[+k]));
   }
 
@@ -129,7 +136,8 @@
   function lines(el, series, opts = {}) {
     series = series.filter(s => s.pts.length);
     if (!series.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data.')}</p>`; return; }
-    const all = series.flatMap(s => s.pts);
+    const marks = (opts.marks || []).filter(m => m.x != null && m.y != null);
+    const all = series.flatMap(s => s.pts).concat(marks);
     const W = Math.max(260, el.clientWidth || 600), H = opts.height || 380, M = { l: 50, r: 120, t: 12, b: 34 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
     const x0 = Math.min(...all.map(p => p.x)), x1 = opts.xMax || Math.max(...all.map(p => p.x)), y1 = niceMax(Math.max(...all.map(p => p.y)) * 1.03), y0 = 0;
     const sx = v => M.l + ((v - x0) / (x1 - x0 || 1)) * iw, sy = v => M.t + ih - ((v - y0) / (y1 - y0)) * ih;
@@ -146,9 +154,22 @@
       s.pts.forEach((p, i) => { flat.push({ s, p }); g += `<g data-k="${flat.length - 1}"><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="3.4" fill="${c}"/><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="9" fill="transparent"/></g>`; });
       ends.push({ y: sy(s.pts[s.pts.length - 1].y), name: s.name, c });
     });
+    // selected models as labelled markers on top of the lab lines
+    const boxes = [], hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    for (const mk of marks) {
+      flat.push({ s: { name: mk.sub || '' }, p: mk });
+      const px = sx(mk.x), py = sy(mk.y), c = fix(mk.color), w = mk.label.length * 5.6 + 4;
+      g += `<g data-k="${flat.length - 1}"><circle cx="${px}" cy="${py}" r="6" fill="${c}" stroke="var(--card)" stroke-width="1.5"/><circle cx="${px}" cy="${py}" r="10" fill="transparent"/></g>`;
+      for (const [dx, dy, an] of [[9, 4, 'start'], [-9, 4, 'end'], [0, -11, 'middle'], [0, 19, 'middle']]) {
+        const b = { x: an === 'start' ? px + dx : an === 'end' ? px + dx - w : px - w / 2, y: py + dy - 10, w, h: 12 };
+        if (b.x < M.l || b.x + b.w > M.l + iw || b.y < 0 || boxes.some(o => hit(o, b))) continue;
+        boxes.push(b); g += `<text class="plabel" x="${px + dx}" y="${py + dy}" text-anchor="${an}">${esc(mk.label)}</text>`; break;
+      }
+    }
+    if (opts.missing && opts.missing.length) opts.missingNote = `Not plotted, no Progress Index or release date: ${opts.missing.join(', ')}`;
     ends.sort((a, b) => a.y - b.y); let lastY = -1e9;
     for (const e of ends) { const y = Math.max(e.y, lastY + 13); lastY = y; g += `<text class="plabel" x="${M.l + iw + 6}" y="${y + 4}" style="fill:${e.c}">${esc(e.name)}</text>`; }
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>` + (opts.missingNote ? `<p class="note">${esc(opts.missingNote)}</p>` : '');
     bindTips(el, k => { const f = flat[+k]; return f && `<b>${esc(f.p.label)}</b><span>${esc(f.s.name)} · ${new Date(f.p.x).toISOString().slice(0, 10)}</span><br>${esc(opts.yTitle || '')}: <b class="in">${short(f.p.y)}</b>`; });
   }
 

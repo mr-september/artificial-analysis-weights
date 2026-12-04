@@ -49,7 +49,7 @@ INDEXES = [
     {"key": "economics", "label": "Economics", "group": "capability", "scale": 100, "desc": "Capability index: economics."},
 ]
 INDEXES.insert(1, {"key": "intelligenceV1", "label": "Intelligence Index v1 (frozen)", "group": "headline", "scale": 100,
-                   "desc": "The previous Intelligence Index, frozen on 2026-10-25 when AA replaced it (open-weights models only; not comparable with v2)."})
+                   "desc": "The previous Intelligence Index, frozen in late October 2026 when AA replaced it (not comparable with the current index)."})
 CAPS = [i["key"] for i in INDEXES if i["group"] == "capability"]
 
 # family-page field -> (leaderboard score key, raw value instead of a 0-1 fraction)
@@ -440,6 +440,18 @@ def main(argv=None):
         kept += 1
     if kept:
         log(f"kept {kept} models that are no longer on artificialanalysis.ai (flagged gone)")
+    # models AA deleted before this database existed, recovered from the repo's git history (Index v1 era)
+    for slug, e in history_v1().items():
+        if slug in seen_slugs:
+            continue
+        seen_slugs.add(slug)
+        models.append({"id": "history:" + slug, "slug": slug, "family": e.get("family") or slug, "familyName": None, "name": e.get("name") or slug,
+                       "short": e.get("name") or slug, "suffix": None, "creator": e.get("creator") or "?", "color": None, "logo": None,
+                       "open": bool(e.get("open")), "reasoning": bool(e.get("reasoning")), "effort": None, "deprecated": True, "leaderboard": False,
+                       "featured": False, "released": e.get("released"), "cutoff": None, "params": None, "active": None, "sizeClass": None, "license": None,
+                       "weights": None, "context": e.get("context"), "modal": {}, "price": {"in": e.get("price_in"), "out": e.get("price_out")},
+                       "speed": {"tps": e.get("tps")}, "tokens": None, "idx": {"intelligenceV1": e["v1"]} if e.get("v1") is not None else {}, "bench": {},
+                       "gone": True, "lastSeen": e.get("lastSeen")})
     models.sort(key=lambda m: (-(m["idx"].get("intelligence") or -1), -(m["idx"].get("progress") or -1), m["name"]))
     present = {k for m in models for k in m["bench"]}
     elo = {k for k in present if any(m["bench"].get(k, 0) > 150 for m in models)}
@@ -482,12 +494,18 @@ def main(argv=None):
     log(f"{len(open_rows)} open-weights rows, {len(closed)} proprietary rows for the open-weights chart")
 
 
+def history_v1():
+    p = DATA / "history_v1.json"
+    return json.loads(p.read_text(encoding="utf8")) if p.exists() else {}
+
+
 def frozen_v1():
-    """slug -> Intelligence Index v1 score from the frozen 2026-10-25 snapshot (open-weights models only)."""
+    """slug -> Intelligence Index v1 score: data/history_v1.json (every model, from the repo's git history before the index
+    switch), overridden by the frozen 2026-10-25 snapshot data/models_v1.json (open weights)."""
+    out = {s: e["v1"] for s, e in history_v1().items() if e.get("v1") is not None}
     p = DATA / "models_v1.json"
     if not p.exists():
-        return {}
-    out = {}
+        return out
     for m in json.loads(p.read_text(encoding="utf8")).get("models", []):
         for v in m.get("variants", []):
             if v.get("index") is not None:

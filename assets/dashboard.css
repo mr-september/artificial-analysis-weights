@@ -26,3 +26,5 @@ details.more { margin-top: 16px; }
 details.more summary { cursor: pointer; font-weight: 500; font-size: 14px; margin-bottom: 12px; }
 .tools .tog { font-size: 12.5px; color: var(--muted); }
 @media (max-width: 900px) { .bar .sections { display: none; } }
+.chart text.na { font-size: 9.5px; fill: var(--muted); font-style: italic; }
+.chart .mlab.na { fill: var(--muted); opacity: .7; }
