@@ -23,14 +23,26 @@
   const openAA = d => { const m = d.m || (d.id && byId.get(d.id)); if (m) window.open(aaUrl(m), '_blank', 'noopener'); };
   const sub = m => `${m.creator} · ${m.open ? 'open weights' : 'proprietary'}${m.released ? ' · ' + m.released : ''}${m.deprecated ? ' · deprecated' : ''}${m.gone ? ' · removed from AA (last seen ' + m.lastSeen + ')' : ''}`;
   const famOf = new Map(); for (const m of ALL) { if (!famOf.has(m.family)) famOf.set(m.family, []); famOf.get(m.family).push(m); }
+  // "model line": the same model across dated snapshots and effort levels (GPT-3.5 Turbo / (0613) / (0125); GPT-4o May / Aug / Nov...)
+  const LINE_DROP = new Set('max xhigh high medium low minimal reasoning non adaptive default fallback thinking preview latest'.split(' '));
+  const labKey = c => (c || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ')[0];
+  const lineKey = m => labKey(m.creator) + '|' + (m.name || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/'\d\d/g, ' ').match(/[a-z]+|\d+(?:\.\d+)?/g)?.filter(t => !LINE_DROP.has(t)).join(' ');
+  const lineOf = new Map(); for (const m of ALL) { const k = lineKey(m); if (!lineOf.has(k)) lineOf.set(k, []); lineOf.get(k).push(m); }
+  const richness = m => Object.keys(m.idx).length + Object.keys(m.bench).length;
+  const nearby = m => {  // same family first, then the same model line, nearest release date first
+    const fam = (famOf.get(m.family) || []).filter(o => o !== m);
+    const t = ts(m.released) || 0;
+    const line = (lineOf.get(lineKey(m)) || []).filter(o => o !== m && o.family !== m.family).sort((a, b) => Math.abs((ts(a.released) || 0) - t) - Math.abs((ts(b.released) || 0) - t));
+    return fam.concat(line);
+  };
   /** v may be a getter: then a missing value falls back to another effort level of the same model (flagged, drawn faint with *). */
   const item = (m, v, extra = {}) => {
     if (typeof v !== 'function') return { id: m.id, m, label: m.short, name: m.name, sub: sub(m), color: m.color, v, ...extra };
     let val = v(m), alt = null;
-    if (val == null) for (const o of famOf.get(m.family) || []) { if (o !== m && v(o) != null) { val = v(o); alt = o; break; } }
+    if (val == null) for (const o of nearby(m)) { if (v(o) != null) { val = v(o); alt = o; break; } }
     const from = (alt || m).src && extra.key ? (alt || m).src[extra.key] : null;  // where a value came from when it is not live AA data
     const kept = from && from.startsWith('kept');
-    const note = (alt ? ` · value from ${alt.short} (AA did not evaluate this variant)` : '') + (from ? ` · source: ${from}` : '');
+    const note = (alt ? ` · value from ${alt.name}${alt.family === m.family ? ' (another effort level)' : ' (another version of the same model)'}` : '') + (from ? ` · source: ${from}` : '');
     return { id: m.id, m, label: m.short, name: m.name, sub: sub(m) + note, color: m.color, v: val, faint: !!alt || !!kept, ...extra };
   };
 
@@ -75,7 +87,7 @@
     const groups = new Map();
     for (const m of list.sort((a, b) => (ts(b.released) || 0) - (ts(a.released) || 0))) { if (!groups.has(m.creator)) groups.set(m.creator, []); groups.get(m.creator).push(m); }
     const order = [...groups.keys()].sort((a, b) => Math.max(...groups.get(b).map(m => m.idx.intelligence ?? -1)) - Math.max(...groups.get(a).map(m => m.idx.intelligence ?? -1)));
-    panel.querySelector('.list').innerHTML = order.map(c => `<div class="lab">${esc(c)}</div>` + groups.get(c).map(m => `<label class="it"><input type="checkbox" data-id="${m.id}" ${ids.has(m.id) ? 'checked' : ''}> ${esc(m.name)}${m.open ? ' <span class="tag">open</span>' : ''}${m.deprecated ? ' <span class="tag">deprecated</span>' : ''}${m.gone ? ' <span class="tag">removed from AA</span>' : ''}<span class="ix">${m.released ? m.released.slice(0, 7) + ' · ' : ''}${m.idx.intelligence != null ? 'Intelligence ' + m.idx.intelligence.toFixed(1) : m.idx.progress != null ? 'Progress ' + Math.round(m.idx.progress) : m.idx.intelligenceV1 != null ? 'Index v1 ' + m.idx.intelligenceV1.toFixed(1) : '<span class="tag">no scores</span>'}</span></label>`).join('')).join('') || '<p class="empty">No match</p>';
+    panel.querySelector('.list').innerHTML = order.map(c => `<div class="lab">${esc(c)}</div>` + groups.get(c).map(m => `<label class="it"><input type="checkbox" data-id="${m.id}" ${ids.has(m.id) ? 'checked' : ''}> ${esc(m.name)}${m.open ? ' <span class="tag">open</span>' : ''}${m.deprecated ? ' <span class="tag">deprecated</span>' : ''}${m.gone ? ' <span class="tag">removed from AA</span>' : ''}<span class="ix">${richness(m)} metrics · ${m.released ? m.released.slice(0, 7) + ' · ' : ''}${m.idx.intelligence != null ? 'Intelligence ' + m.idx.intelligence.toFixed(1) : m.idx.progress != null ? 'Progress ' + Math.round(m.idx.progress) : m.idx.intelligenceV1 != null ? 'Index v1 ' + m.idx.intelligenceV1.toFixed(1) : '<span class="tag">no scores</span>'}</span></label>`).join('')).join('') || '<p class="empty">No match</p>';
     panel.querySelectorAll('input[data-id]').forEach(cb => cb.onchange = () => { const cur = new Set(selIds()); cb.checked ? cur.add(cb.dataset.id) : cur.delete(cb.dataset.id); setCustom([...cur]); drawPickList(); });
   }
   (function initPicker() {
@@ -234,7 +246,7 @@
   // benchmarks AA ran in 2024-2025 (recovered from its archived pages): what older models were measured on
   const CLASSIC = ['mmlu-pro', 'gpqa-diamond', 'humanitys-last-exam', 'livecodebench', 'scicode', 'math-500', 'aime-2024', 'aime-2025', 'humaneval', 'mmlu', 'mgsm', 'drop', 'mt-bench', 'chatbot-arena-elo', 'ifbench', 'artificial-analysis-long-context-reasoning', 'tau2-bench', 'terminalbench-hard', 'critpt', 'mmlu-aa-2024', 'gpqa-aa-2024', 'math-aa-2024', 'humaneval-aa-2024'];
   function miniGrid(el, defs, sel) {
-    const shown = defs.filter(d => sel.some(m => d.get(m) != null));
+    const shown = defs.filter(d => sel.some(m => item(m, d.get).v != null));  // counts values borrowed from another version too
     el.innerHTML = shown.map((d, i) => `<div class="mini"><h4 title="${esc(d.desc || '')}">${esc(d.label)}</h4><div class="sub">${esc(d.sub || '')}</div><div class="chart" id="${el.id}_${i}"></div></div>`).join('') || '<p class="empty sm">No data for the selected models.</p>';
     shown.forEach((d, i) => vbar($(`#${el.id}_${i}`), sel.map(m => item(m, d.get, { key: d.key })), { fmt: d.fmt, axisFmt: d.axisFmt, sort: d.asc ? 'asc' : 'desc', compact: true, click: openAA }));
     return shown.length;
@@ -287,10 +299,12 @@
     if (!snaps.includes(d)) { const cov = s => sel.filter(m => (arch.indexes[m.id] || {})[s] && arch.indexes[m.id][s][k] != null).length; d = snaps.slice().sort((a, b) => cov(b) - cov(a) || (b < a ? -1 : 1))[0]; }
     selEl.innerHTML = snaps.slice().reverse().map(s => `<option value="${s}" ${s === d ? 'selected' : ''}>${s.slice(0, 7)}</option>`).join('');
     selEl.onchange = () => { store.set('aad-tm-date-' + k, selEl.value); timeMachine(selected()); };
-    const valAt = (m, s) => { const r = (arch.indexes[m.id] || {})[s]; return r && r[k] != null ? r[k] : null; };
+    // a selected version with no archived history borrows it from another version of the same model (marked *)
+    const histOf = m => [m, ...nearby(m)].find(o => arch.indexes[o.id] && Object.values(arch.indexes[o.id]).some(r => r[k] != null)) || m;
+    const valAt = (m, s) => { const r = (arch.indexes[histOf(m).id] || {})[s]; return r && r[k] != null ? r[k] : null; };
     $('#tmSub').textContent = `${TM_IDX.find(t => t[0] === k)[1]} exactly as artificialanalysis.ai published it in ${d.slice(0, 7)} (Wayback Machine copy). AA revises its indexes, so values from different months are on different scales.`;
-    vbar(el, sel.map(m => item(m, valAt(m, d))), { fmt: k === 'arenaElo' ? (v => Math.round(v)) : f1, height: 280, click: openAA, empty: `None of the selected models was listed with this index in ${d.slice(0, 7)}; pick another month.` });
-    lines(lineEl, sel.map(m => ({ name: m.short, color: m.color, pts: arch.snapshots.map(s => ({ x: Date.parse(s), y: valAt(m, s), label: m.name })).filter(p => p.y != null) })).filter(s => s.pts.length),
+    vbar(el, sel.map(m => item(m, valAt(m, d), histOf(m) !== m ? { faint: true, sub: sub(m) + ` · history of ${histOf(m).name} (another version of the same model)` } : {})), { fmt: k === 'arenaElo' ? (v => Math.round(v)) : f1, height: 280, click: openAA, empty: `None of the selected models was listed with this index in ${d.slice(0, 7)}; pick another month.` });
+    lines(lineEl, sel.map(m => ({ name: m.short + (histOf(m) !== m ? ' *' : ''), color: m.color, pts: arch.snapshots.map(s => ({ x: Date.parse(s), y: valAt(m, s), label: m.name })).filter(p => p.y != null) })).filter(s => s.pts.length),
       { yTitle: TM_IDX.find(t => t[0] === k)[1] + ' (as published each month)', height: 340, empty: 'No archived values for the selected models.' });
   }
 
