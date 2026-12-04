@@ -1,4 +1,17 @@
 {
+"Amazon-FMR/Ergo": {
+"created": "2026-11-23",
+"downloads": 10312,
+"dtypes_b": {
+"BF16": 20.936,
+"F32": 2.283,
+"U8": 1082.332
+},
+"license": "other",
+"repo": "Amazon-FMR/Ergo",
+"stored_gb": 626.1,
+"total_b": 1105.551
+},
 "CohereForAI/c4ai-command-a-03-2025": {
 "created": "2025-03-11",
 "downloads": 1534,
@@ -64,6 +77,17 @@
 "repo": "IFM/K2-Horizon-3.7B",
 "stored_gb": 10.1,
 "total_b": 5.058
+},
+"IFM/K2-Horizon-32B": {
+"created": "2026-09-01",
+"downloads": 10064,
+"dtypes_b": {
+"BF16": 34.779
+},
+"license": "apache-2.0",
+"repo": "IFM/K2-Horizon-32B",
+"stored_gb": 69.6,
+"total_b": 34.779
 },
 "IFM/K2-Horizon-375B-A23B": {
 "created": "2026-09-01",
@@ -230,6 +254,28 @@
 "repo": "LiquidAI/LFM2.5-VL-1.6B",
 "stored_gb": 3.2,
 "total_b": 1.597
+},
+"LiquidAI/LFM3-1.7B": {
+"created": "2026-10-23",
+"downloads": 132564,
+"dtypes_b": {
+"BF16": 1.729
+},
+"license": "other",
+"repo": "LiquidAI/LFM3-1.7B",
+"stored_gb": 3.5,
+"total_b": 1.729
+},
+"LiquidAI/LFM3-VL-2B": {
+"created": "2026-10-19",
+"downloads": 29531,
+"dtypes_b": {
+"BF16": 1.918
+},
+"license": "other",
+"repo": "LiquidAI/LFM3-VL-2B",
+"stored_gb": 3.8,
+"total_b": 1.918
 },
 "MiniMaxAI/MiniMax-M3": {
 "created": "2026-06-02",
@@ -530,6 +576,18 @@
 "stored_gb": 360.0,
 "total_b": 180.0
 },
+"Qwen/Qwen4-35B-A3B": {
+"created": "2026-12-03",
+"downloads": 12,
+"dtypes_b": {
+"BF16": 56.823,
+"I64": 0.0
+},
+"license": "apache-2.0",
+"repo": "Qwen/Qwen4-35B-A3B",
+"stored_gb": 113.6,
+"total_b": 56.823
+},
 "RekaAI/reka-flash-3": {
 "created": "2025-03-11",
 "downloads": 840,
@@ -725,6 +783,20 @@
 "repo": "baidu/ERNIE-4.5-300B-A47B-Paddle",
 "stored_gb": 603.0,
 "total_b": 300.474
+},
+"baidu/ERNIE-5.5-Flash-Preview": {
+"created": "2026-11-23",
+"downloads": 10418,
+"dtypes_b": {
+"BF16": 2.101,
+"F32": 0.039,
+"F8_E4M3": 7.509,
+"I8": 289.91
+},
+"license": "apache-2.0",
+"repo": "baidu/ERNIE-5.5-Flash-Preview",
+"stored_gb": 165.9,
+"total_b": 299.559
 },
 "deepseek-ai/DeepSeek-V4-Pro-0813": {
 "created": "2026-08-13",
@@ -983,6 +1055,19 @@
 "stored_gb": 573.8,
 "total_b": 572.121
 },
+"inclusionAI/Ling-3.2-air": {
+"created": "2026-11-23",
+"downloads": 4721,
+"dtypes_b": {
+"BF16": 1.311,
+"F32": 0.0,
+"F8_E4M3": 126.609
+},
+"license": "mit",
+"repo": "inclusionAI/Ling-3.2-air",
+"stored_gb": 129.3,
+"total_b": 127.921
+},
 "inclusionAI/Ring-2.6-1T": {
 "created": "2026-05-14",
 "downloads": 1327,
@@ -1203,7 +1288,7 @@
 },
 "mistralai/Mistral-Large-4-1T-A52B": {
 "created": "2026-09-30",
-"downloads": 14078,
+"downloads": 21151,
 "dtypes_b": {},
 "license": "other",
 "repo": "mistralai/Mistral-Large-4-1T-A52B",
@@ -1473,6 +1558,18 @@
 "stored_gb": 2.6,
 "total_b": 1.3
 },
+"openbmb/MiniCPM5-15B-A2.5B": {
+"created": "2026-11-18",
+"downloads": 15,
+"dtypes_b": {
+"BF16": 15.003,
+"F32": 0.0
+},
+"license": "apache-2.0",
+"repo": "openbmb/MiniCPM5-15B-A2.5B",
+"stored_gb": 30.0,
+"total_b": 15.003
+},
 "openbmb/MiniCPM5-1B": {
 "created": "2026-05-21",
 "downloads": 355475,
@@ -1601,6 +1698,31 @@
 "stored_gb": 597.6,
 "total_b": 298.786
 },
+"tencent/Hy4": {
+"created": "2026-10-29",
+"downloads": 6894,
+"dtypes_b": {
+"BF16": 774.403,
+"F32": 0.031
+},
+"license": "other",
+"repo": "tencent/Hy4",
+"stored_gb": 1548.9,
+"total_b": 774.434
+},
+"tencent/Hy4-flash": {
+"created": "2026-11-17",
+"downloads": 18743,
+"dtypes_b": {
+"BF16": 220.242,
+"F32": 0.009,
+"I32": 0.0
+},
+"license": "other",
+"repo": "tencent/Hy4-flash",
+"stored_gb": 440.5,
+"total_b": 220.251
+},
 "thinkingmachines/Inkling": {
 "created": "2026-07-14",
 "downloads": 1321879,
@@ -1612,6 +1734,20 @@
 "repo": "thinkingmachines/Inkling",
 "stored_gb": 1904.8,
 "total_b": 952.378
+},
+"thinkingmachines/Inkling-2-Mini": {
+"created": "2026-11-17",
+"downloads": 300528,
+"dtypes_b": {
+"BF16": 1.927,
+"F32": 0.0,
+"F8_E4M3": 4.077,
+"U8": 20.384
+},
+"license": "apache-2.0",
+"repo": "thinkingmachines/Inkling-2-Mini",
+"stored_gb": 20.2,
+"total_b": 26.389
 },
 "thinkingmachines/Inkling-2-Small": {
 "created": "2026-11-04",
