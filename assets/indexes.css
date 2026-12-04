@@ -42,3 +42,5 @@ select { font: inherit; font-size: 13px; color: var(--fg); background: var(--car
   .bar .sections a:not([href^="#t"]):not([href="./"]) { display: none; }
 }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tools label.tog { min-width: 0; max-width: 100%; }
+.tools label.tog select { min-width: 0; max-width: calc(100vw - 80px); }
