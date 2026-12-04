@@ -24,6 +24,7 @@
     <a href="#cyber">Cyber</a>
     <a href="#decision">Decision</a>
     <a href="#capabilities">Capabilities</a>
+    <a href="#timemachine">Time machine</a>
     <a href="#benchmarks">Benchmarks</a>
     <a href="#personality">Personality</a>
     <a href="#speed">Speed &amp; Price</a>
@@ -71,6 +72,16 @@
   <section class="card">
     <header><div><h2>Artificial Analysis Progress Index</h2><p class="cs">Long-run capability score that stays comparable across AA's index versions, so it covers old models too (e.g. GPT-3.5 Turbo, Llama 2) next to current ones.</p></div></header>
     <div class="chart" id="cProg"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Epoch Capabilities Index</h2><p class="cs">Epoch AI's index fitted across dozens of benchmarks; comparable across eras from 2023 on (source: Epoch AI, CC BY).</p></div></header>
+    <div class="chart" id="cEci"></div>
+  </section>
+  <section class="card" id="timemachine">
+    <header><div><h2>AA time machine</h2><p class="cs" id="tmSub"></p></div><div class="tools"><div class="seg" id="tmIdx"></div><label class="tog">Month <select id="tmDate"></select></label></div></header>
+    <div class="chart" id="cTime"></div>
+    <h3>Over time, as published each month</h3>
+    <div class="chart" id="cTimeLine"></div>
   </section>
   <section class="card">
     <header><div><h2 id="ctTitle">Cost to run the Intelligence Index</h2><p class="cs" id="ctSub"></p></div><div class="seg" id="ctTabs"></div></header>
@@ -126,6 +137,18 @@
     <div class="grid" id="gBench"></div>
     <details class="more"><summary id="moreBenchSum">More benchmarks</summary><div class="grid" id="gBenchMore"></div></details>
   </section>
+  <section class="card">
+    <header><div><h2>Classic benchmarks</h2><p class="cs">MMLU, MMLU-Pro, GPQA, HumanEval, MATH-500, AIME, LiveCodeBench, Chatbot Arena Elo… as Artificial Analysis published them in 2024–2025 (recovered from Wayback Machine copies) and still publishes where available.</p></div></header>
+    <div class="grid" id="gClassic"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Epoch AI benchmarks</h2><p class="cs">Independent runs and curated results from Epoch AI's benchmarking hub (CC BY), back to GPT-2: MMLU, GSM8K, HellaSwag, BBH, FrontierMath, ARC-AGI, METR time horizons and more.</p></div></header>
+    <div class="grid" id="gEpoch"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Open LLM Leaderboard (Hugging Face)</h2><p class="cs">Open-weights models only: IFEval, BBH, MATH Lvl 5, GPQA, MuSR and MMLU-Pro, normalised scores as shown on the leaderboard (frozen in 2025).</p></div></header>
+    <div class="grid" id="gOpen"></div>
+  </section>
 
   <h2 class="sect" id="personality">Personality</h2>
   <section class="card">
@@ -139,7 +162,7 @@
   </section>
 
   <footer>
-    <p>Data: <a href="https://artificialanalysis.ai/" target="_blank" rel="noopener">Artificial Analysis</a>, synced daily by this server. Unofficial; not affiliated with or endorsed by Artificial Analysis. Click any bar or point to open the model on artificialanalysis.ai.</p>
+    <p>Data: <a href="https://artificialanalysis.ai/" target="_blank" rel="noopener">Artificial Analysis</a> (live site and its <a href="https://web.archive.org/web/*/artificialanalysis.ai/leaderboards/models" target="_blank" rel="noopener">Wayback Machine copies</a>), <a href="https://epoch.ai/benchmarks" target="_blank" rel="noopener">Epoch AI, 'Capabilities &amp; benchmarking'</a> (CC BY 4.0) and the <a href="https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard" target="_blank" rel="noopener">Hugging Face Open LLM Leaderboard</a>, synced daily by this server. Values that a source stopped publishing are kept and marked. Unofficial; not affiliated with or endorsed by Artificial Analysis. Click any bar or point to open the model on artificialanalysis.ai.</p>
   </footer>
 </main>
 <script src="assets/charts.js"></script>

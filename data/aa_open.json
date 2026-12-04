@@ -37,9 +37,9 @@
   "estimated": false,
   "context": 65536,
   "released": "2025-09-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.82,
+  "price_out": 2.92,
+  "tps": 61.94
  },
  {
   "slug": "apertus-8b-instruct",
@@ -51,9 +51,9 @@
   "estimated": false,
   "context": 65536,
   "released": "2025-09-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.1,
+  "price_out": 0.2,
+  "tps": 148.18
  },
  {
   "slug": "apriel-v1-6-15b-thinker",
@@ -65,8 +65,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-11-25",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -79,8 +79,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-11-18",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 1.25,
+  "price_out": 1.25,
   "tps": null
  },
  {
@@ -107,8 +107,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-02-13",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -121,8 +121,8 @@
   "estimated": false,
   "context": 32000,
   "released": "2025-03-13",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -219,8 +219,8 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-06-10",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -233,9 +233,9 @@
   "estimated": false,
   "context": 131072,
   "released": "2025-06-30",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.28,
+  "price_out": 1.1,
+  "tps": 24.66
  },
  {
   "slug": "ernie-5-5-flash",
@@ -261,8 +261,8 @@
   "estimated": false,
   "context": 64000,
   "released": "2025-07-15",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -275,8 +275,8 @@
   "estimated": false,
   "context": 64000,
   "released": "2025-07-15",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -289,8 +289,8 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-04-09",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -303,8 +303,8 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-04-09",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -317,8 +317,8 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-01-04",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -331,8 +331,8 @@
   "estimated": false,
   "context": 131072,
   "released": "2026-08-20",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -345,8 +345,8 @@
   "estimated": false,
   "context": 131072,
   "released": "2026-07-23",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -359,8 +359,8 @@
   "estimated": false,
   "context": 32000,
   "released": "2025-08-14",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -373,9 +373,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-06-03",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.1,
+  "price_out": 0.3,
+  "tps": 113.31
  },
  {
   "slug": "gemma-4-12b-non-reasoning",
@@ -387,9 +387,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-06-03",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.1,
+  "price_out": 0.3,
+  "tps": 117.75
  },
  {
   "slug": "gemma-4-26b-a4b",
@@ -457,8 +457,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-04-02",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -471,8 +471,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-04-02",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -485,9 +485,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-04-03",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.02,
+  "price_out": 0.1,
+  "tps": 42.9
  },
  {
   "slug": "gemma-4-e4b-non-reasoning",
@@ -499,9 +499,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-04-03",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.02,
+  "price_out": 0.1,
+  "tps": 44.19
  },
  {
   "slug": "glm-5-3-flash",
@@ -583,8 +583,8 @@
   "estimated": false,
   "context": 32768,
   "released": "2025-10-28",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -597,8 +597,8 @@
   "estimated": false,
   "context": 32768,
   "released": "2025-10-28",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -611,8 +611,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-10-28",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -625,9 +625,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-09-22",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.06,
+  "price_out": 0.25,
+  "tps": 11.47
  },
  {
   "slug": "granite-4-0-micro",
@@ -639,8 +639,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-09-22",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -653,9 +653,9 @@
   "estimated": false,
   "context": 131072,
   "released": "2026-08-25",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.16,
+  "price_out": 0.65,
+  "tps": 76.74
  },
  {
   "slug": "granite-4-2-3b",
@@ -667,9 +667,9 @@
   "estimated": false,
   "context": 131072,
   "released": "2026-08-25",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.03,
+  "price_out": 0.12,
+  "tps": 220.98
  },
  {
   "slug": "granite-4-2-8b",
@@ -723,9 +723,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-08-27",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.13,
+  "price_out": 0.4,
+  "tps": 74.68
  },
  {
   "slug": "hermes-4-llama-3-1-70b-reasoning",
@@ -737,9 +737,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-08-27",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.13,
+  "price_out": 0.4,
+  "tps": 79.18
  },
  {
   "slug": "hyperclova-x-seed-think-32b",
@@ -751,8 +751,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-12-26",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -765,9 +765,9 @@
   "estimated": false,
   "context": 131072,
   "released": "2026-05-26",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.04,
+  "price_out": 0.14,
+  "tps": 349.77
  },
  {
   "slug": "inkling",
@@ -835,8 +835,8 @@
   "estimated": false,
   "context": 131100,
   "released": "2025-11-27",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -849,9 +849,9 @@
   "estimated": false,
   "context": 256000,
   "released": "2025-07-07",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 2,
+  "price_out": 8,
+  "tps": 58.71
  },
  {
   "slug": "jamba-1-7-mini",
@@ -863,8 +863,8 @@
   "estimated": false,
   "context": 258000,
   "released": "2025-07-07",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -877,8 +877,8 @@
   "estimated": false,
   "context": 262000,
   "released": "2025-10-08",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1017,8 +1017,8 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-10-30",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1031,9 +1031,9 @@
   "estimated": false,
   "context": 32768,
   "released": "2026-02-25",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.03,
+  "price_out": 0.12,
+  "tps": 121.18
  },
  {
   "slug": "lfm2-5-1-2b-instruct",
@@ -1045,9 +1045,9 @@
   "estimated": false,
   "context": 32000,
   "released": "2026-01-05",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0,
+  "price_out": 0,
+  "tps": 520.42
  },
  {
   "slug": "lfm2-5-1-2b-thinking",
@@ -1059,8 +1059,8 @@
   "estimated": false,
   "context": 32000,
   "released": "2026-01-20",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1073,8 +1073,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-08-04",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1087,9 +1087,9 @@
   "estimated": false,
   "context": 32768,
   "released": "2026-05-28",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0,
+  "price_out": 0,
+  "tps": 337.16
  },
  {
   "slug": "lfm2-5-vl-1-6b",
@@ -1101,9 +1101,9 @@
   "estimated": false,
   "context": 32000,
   "released": "2026-01-05",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0,
+  "price_out": 0,
+  "tps": 420.64
  },
  {
   "slug": "lfm3-1-7b",
@@ -1143,9 +1143,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-09-11",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.075,
+  "price_out": 0.22,
+  "tps": 290.47
  },
  {
   "slug": "ling-3-0-flash-vl",
@@ -1157,8 +1157,8 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-09-10",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0.075,
+  "price_out": 0.22,
   "tps": null
  },
  {
@@ -1187,7 +1187,7 @@
   "released": "2026-10-22",
   "price_in": 0.3,
   "price_out": 0.9,
-  "tps": null
+  "tps": 212.68
  },
  {
   "slug": "ling-3-2-air",
@@ -1227,9 +1227,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2024-07-23",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 2.5,
+  "price_out": 10,
+  "tps": 79.71
  },
  {
   "slug": "llama-3-1-nemotron-ultra-253b-v1-reasoning",
@@ -1241,9 +1241,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-04-07",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.6,
+  "price_out": 1.8,
+  "tps": 52.52
  },
  {
   "slug": "llama-3-2-instruct-11b-vision",
@@ -1255,9 +1255,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2024-09-25",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.345,
+  "price_out": 0.345,
+  "tps": 30.34
  },
  {
   "slug": "llama-3-2-instruct-90b-vision",
@@ -1269,9 +1269,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2024-09-25",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 1.38,
+  "price_out": 1.38,
+  "tps": 58.64
  },
  {
   "slug": "llama-3-3-instruct-70b",
@@ -1339,9 +1339,9 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-01-28",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0,
+  "price_out": 0,
+  "tps": 106.98
  },
  {
   "slug": "magistral-small-2509",
@@ -1395,8 +1395,8 @@
   "estimated": false,
   "context": 262000,
   "released": "2026-05-11",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1423,8 +1423,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-05-25",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1437,8 +1437,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-05-25",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1605,8 +1605,8 @@
   "estimated": false,
   "context": 4096,
   "released": "2024-09-25",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1619,8 +1619,8 @@
   "estimated": false,
   "context": 36864,
   "released": "2025-12-11",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1675,8 +1675,8 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-02-11",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1773,9 +1773,9 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-04-29",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.5,
+  "price_out": 0.9,
+  "tps": 230.51
  },
  {
   "slug": "nemotron-cascade-2-30b-a3b",
@@ -1787,8 +1787,8 @@
   "estimated": false,
   "context": 1000000,
   "released": "2026-03-19",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1801,9 +1801,9 @@
   "estimated": false,
   "context": 262000,
   "released": "2026-06-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.5,
+  "price_out": 2.5,
+  "tps": 137.43
  },
  {
   "slug": "north-mini-code",
@@ -1857,8 +1857,8 @@
   "estimated": false,
   "context": 262000,
   "released": "2026-03-16",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1899,9 +1899,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-10-28",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.2,
+  "price_out": 0.6,
+  "tps": 41.53
  },
  {
   "slug": "nvidia-nemotron-nano-9b-v2",
@@ -1941,8 +1941,8 @@
   "estimated": false,
   "context": 65536,
   "released": "2026-01-13",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1955,8 +1955,8 @@
   "estimated": false,
   "context": 65500,
   "released": "2025-12-12",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1969,8 +1969,8 @@
   "estimated": false,
   "context": 65536,
   "released": "2025-11-20",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0.1,
+  "price_out": 0.2,
   "tps": null
  },
  {
@@ -1983,8 +1983,8 @@
   "estimated": false,
   "context": 65536,
   "released": "2025-11-20",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -2039,9 +2039,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-03-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0,
+  "price_out": 0,
+  "tps": 24.15
  },
  {
   "slug": "qwen3-5-0-8b-non-reasoning",
@@ -2053,9 +2053,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-03-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0,
+  "price_out": 0,
+  "tps": 23.46
  },
  {
   "slug": "qwen3-5-122b-a10b",
@@ -2095,9 +2095,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-03-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0,
+  "price_out": 0,
+  "tps": 23.77
  },
  {
   "slug": "qwen3-5-2b-non-reasoning",
@@ -2109,9 +2109,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-03-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.02,
+  "price_out": 0.1,
+  "tps": 26.34
  },
  {
   "slug": "qwen3-5-397b-a17b",
@@ -2151,9 +2151,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-03-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.03,
+  "price_out": 0.15,
+  "tps": 13.39
  },
  {
   "slug": "qwen3-5-4b-non-reasoning",
@@ -2165,9 +2165,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-03-02",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.03,
+  "price_out": 0.15,
+  "tps": 14.96
  },
  {
   "slug": "qwen3-5-9b",
@@ -2291,9 +2291,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2025-09-11",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.15,
+  "price_out": 1.2,
+  "tps": 177.61
  },
  {
   "slug": "qwen3-omni-30b-a3b-instruct",
@@ -2347,8 +2347,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-02-18",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -2389,9 +2389,9 @@
   "estimated": false,
   "context": 262144,
   "released": "2026-05-08",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.3,
+  "price_out": 2.5,
+  "tps": 113.64
  },
  {
   "slug": "ring-flash-2-0",
@@ -2403,9 +2403,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-09-19",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.14,
+  "price_out": 0.57,
+  "tps": 88.73
  },
  {
   "slug": "sarvam-105b",
@@ -2431,9 +2431,9 @@
   "estimated": false,
   "context": 65536,
   "released": "2026-03-06",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.026,
+  "price_out": 0.11,
+  "tps": 166.65
  },
  {
   "slug": "solar-open-100b-reasoning",
@@ -2445,8 +2445,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-12-17",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -2473,8 +2473,8 @@
   "estimated": false,
   "context": 65536,
   "released": "2026-01-20",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -2529,8 +2529,8 @@
   "estimated": false,
   "context": 32000,
   "released": "2026-02-10",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -2543,8 +2543,8 @@
   "estimated": false,
   "context": 512000,
   "released": "2026-04-01",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.25,
+  "price_out": 0.8,
+  "tps": 354.5
  }
 ]

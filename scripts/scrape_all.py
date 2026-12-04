@@ -48,6 +48,8 @@ INDEXES = [
     {"key": "engineering", "label": "Engineering", "group": "capability", "scale": 100, "desc": "Capability index: engineering."},
     {"key": "economics", "label": "Economics", "group": "capability", "scale": 100, "desc": "Capability index: economics."},
 ]
+INDEXES.append({"key": "eci", "label": "Epoch Capabilities Index", "group": "headline", "scale": None,
+                "desc": "Epoch AI's capability index fitted across dozens of benchmarks, comparable from 2023 to today (CC BY, epoch.ai)."})
 INDEXES.insert(1, {"key": "intelligenceV1", "label": "Intelligence Index v1 (frozen)", "group": "headline", "scale": 100,
                    "desc": "The previous Intelligence Index, frozen in late October 2026 when AA replaced it (not comparable with the current index)."})
 CAPS = [i["key"] for i in INDEXES if i["group"] == "capability"]
@@ -83,7 +85,9 @@ BENCH_LABELS = {
     "tau3-banking": "τ³ Banking", "ifbench": "IFBench", "scicode": "SciCode", "livecodebench": "LiveCodeBench", "aime-2025": "AIME 2025",
     "mmmu-pro": "MMMU Pro", "frontiercode": "FrontierCode", "frontiercode-2-0": "FrontierCode 2.0", "frontierphysics": "FrontierPhysics",
     "omniscience-accuracy": "Omniscience accuracy", "omniscience-non-hallucination": "Omniscience non-hallucination",
-    "gdpval-aa-normalized": "GDPval-AA (Elo)", "omniscience-hallucination-rate": "Omniscience hallucination rate", "aa-3d-elo": "AA-3D (Elo)", "code2video-elo": "Code2Video (Elo)", "mmlu-pro": "MMLU-Pro", "math-500": "MATH-500", "aime-2024": "AIME 2024", "humaneval": "HumanEval", "mmlu": "MMLU", "gdp-pdf": "GDP-PDF", "aa-briefcase": "AA-Briefcase (Elo)",
+    "gdpval-aa-normalized": "GDPval-AA (Elo)", "omniscience-hallucination-rate": "Omniscience hallucination rate", "aa-3d-elo": "AA-3D (Elo)", "code2video-elo": "Code2Video (Elo)", "mmlu-pro": "MMLU-Pro", "math-500": "MATH-500", "aime-2024": "AIME 2024", "humaneval": "HumanEval", "mmlu": "MMLU",
+    "mt-bench": "MT-Bench (0-10)", "chatbot-arena-elo": "Chatbot Arena Elo", "mgsm": "MGSM (multilingual math)", "drop": "DROP",
+    "mmlu-aa-2024": "MMLU (AA run, 2024)", "gpqa-aa-2024": "GPQA (AA run, 2024)", "math-aa-2024": "MATH (AA run, 2024)", "humaneval-aa-2024": "HumanEval (AA run, 2024)", "gdp-pdf": "GDP-PDF", "aa-briefcase": "AA-Briefcase (Elo)",
     "automationbench-aa": "AutomationBench", "harvey-lab-aa": "Harvey LAB", "aa-analyst-agent": "AA Analyst Agent",
     "enterprise-ops-gym-aa": "EnterpriseOps-Gym", "healthbench": "HealthBench", "healthbench-professional": "HealthBench Professional",
     "mka": "MKA", "aa-3d": "AA-3D", "vials-aa": "VIALS", "code2video-aa": "Code2Video", "itbench-aa": "ITBench SRE", "apex-agents-aa": "APEX-Agents",
@@ -250,6 +254,7 @@ def main(argv=None):
     ap.add_argument("--max-age", type=float, default=7, help="refetch a cached family page of a current model after this many days")
     ap.add_argument("--max-age-old", type=float, default=30, help="same for families with no model on the current leaderboard (deprecated)")
     ap.add_argument("--full", action="store_true", help="refetch every family page")
+    ap.add_argument("--archive-limit", type=int, default=6, help="new Wayback snapshots to fetch per run")
     a = ap.parse_args(argv)
     now = time.time()
 
@@ -422,13 +427,40 @@ def main(argv=None):
                        "featured": False, "released": pr.get("released"), "cutoff": None, "params": None, "active": None, "sizeClass": None, "license": None,
                        "weights": None, "context": None, "modal": {}, "price": {}, "speed": {}, "tokens": None,
                        "idx": {"progress": pr["v"], **({"intelligenceV1": v1[slug]} if slug in v1 else {})}, "bench": {}})
+    # other sources: AA's own archived data (Wayback Machine), Epoch AI and the Open LLM Leaderboard. Each refresh is
+    # best-effort: a failed download keeps the previously saved file, so a source being down never removes data.
+    import archive_aa, epoch, external, openllm
+    for name, fn in (("AA archive", lambda: archive_aa.main(["--limit", str(a.archive_limit)])), ("Epoch AI", epoch.main),
+                     ("Open LLM Leaderboard", lambda: openllm.main(keep_repos=[m["weights"].split("huggingface.co/")[-1].strip("/") for m in models if "huggingface.co/" in (m.get("weights") or "")]))):
+        try:
+            fn()
+        except Exception as e:  # noqa: BLE001
+            log(f"{name} refresh failed: {e}")
+    ext_labels = external.merge(models, seen_slugs, log)
+
     # The local database only grows: a model AA drops (or that a broken scrape misses) keeps its last known data, flagged "gone".
     today = dt.date.today().isoformat()
     old_models = {m["slug"]: m for m in old.get("models", [])}
+    kept_vals = 0
     for m in models:
         prev = old_models.get(m["slug"], {})
         m["firstSeen"] = prev.get("firstSeen") or today
         m["lastSeen"] = today
+        # value-level retention: a score, price or field AA (or another source) stops publishing keeps its last known value
+        src = m.setdefault("src", {})
+        for grp in ("idx", "bench", "price", "speed"):
+            for k, v in (prev.get(grp) or {}).items():
+                if v is not None and (m.get(grp) or {}).get(k) is None:
+                    m.setdefault(grp, {})[k] = v
+                    key = k if grp in ("idx", "bench") else f"{grp}.{k}"
+                    src[key] = (prev.get("src") or {}).get(key) or f"kept: last published {prev.get('lastSeen', 'earlier')}"
+                    kept_vals += 1
+        for k in ("params", "active", "context", "released", "license", "weights", "costTask", "tokensTask", "personality", "cyberDetail", "safetyDetail", "epoch", "compute", "archived"):
+            if m.get(k) is None and prev.get(k) is not None:
+                m[k] = prev[k]
+                kept_vals += 1
+        if not src:
+            del m["src"]
     kept = 0
     for slug, om in old_models.items():
         if slug in seen_slugs:
@@ -438,8 +470,8 @@ def main(argv=None):
         models.append(om)
         seen_slugs.add(slug)
         kept += 1
-    if kept:
-        log(f"kept {kept} models that are no longer on artificialanalysis.ai (flagged gone)")
+    if kept or kept_vals:
+        log(f"retention: kept {kept} models no longer published and {kept_vals} values no longer published")
     # models AA deleted before this database existed, recovered from the repo's git history (Index v1 era)
     for slug, e in history_v1().items():
         if slug in seen_slugs:
@@ -459,7 +491,7 @@ def main(argv=None):
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "source": BASE, "count": len(models),
         "indexes": [dict(i, n=sum(1 for m in models if i["key"] in m["idx"])) for i in INDEXES],
-        "benchmarks": [{"key": k, "label": BENCH_LABELS.get(k, k.replace("-", " ").title()), "elo": k in elo, "lower": k in LOWER_BETTER,
+        "benchmarks": [{"key": k, "label": BENCH_LABELS.get(k) or ext_labels.get(k) or k.replace("-", " ").title(), "source": "epoch" if k.startswith("epoch-") else "aa", "elo": k in elo, "lower": k in LOWER_BETTER,
                         "n": sum(1 for m in models if k in m["bench"])}
                        for k in sorted(present, key=lambda k: -sum(1 for m in models if k in m["bench"]))],
         "models": models, "codingAgents": extra["codingAgents"], "searchApi": extra["searchApi"],

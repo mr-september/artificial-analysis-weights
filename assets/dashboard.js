@@ -28,7 +28,10 @@
     if (typeof v !== 'function') return { id: m.id, m, label: m.short, name: m.name, sub: sub(m), color: m.color, v, ...extra };
     let val = v(m), alt = null;
     if (val == null) for (const o of famOf.get(m.family) || []) { if (o !== m && v(o) != null) { val = v(o); alt = o; break; } }
-    return { id: m.id, m, label: m.short, name: m.name, sub: sub(m) + (alt ? ` · value from ${alt.short} (AA did not evaluate this variant)` : ''), color: m.color, v: val, faint: !!alt, ...extra };
+    const from = (alt || m).src && extra.key ? (alt || m).src[extra.key] : null;  // where a value came from when it is not live AA data
+    const kept = from && from.startsWith('kept');
+    const note = (alt ? ` · value from ${alt.short} (AA did not evaluate this variant)` : '') + (from ? ` · source: ${from}` : '');
+    return { id: m.id, m, label: m.short, name: m.name, sub: sub(m) + note, color: m.color, v: val, faint: !!alt || !!kept, ...extra };
   };
 
   // ------------------------------------------------------------ default selection: latest models of the major labs
@@ -97,11 +100,12 @@
   const noData = (what, n) => `No selected model has ${what}. ${n ? `${n} models have it overall: tick “all evaluated”.` : ''}`;
 
   function headline(sel) {
-    vbar($('#hIntel'), sel.map(m => item(m, x => x.idx.intelligence)), { fmt: f1, compact: true, click: openAA });
+    vbar($('#hIntel'), sel.map(m => item(m, x => x.idx.intelligence, { key: 'intelligence' })), { fmt: f1, compact: true, click: openAA });
     vbar($('#hTime'), sel.map(m => item(m, x => x.speed.task)), { fmt: dur, compact: true, sort: 'asc', axisFmt: dur, click: openAA });
     vbar($('#hCost'), sel.map(m => item(m, x => x.price.task)), { fmt: usd, compact: true, sort: 'asc', axisFmt: usd, click: openAA });
-    vbar($('#cIntel'), sel.map(m => item(m, x => x.idx.intelligence)), { fmt: f1, height: 300, click: openAA, empty: 'None of the selected models has an Intelligence Index score yet.' });
-    vbar($('#cProg'), sel.map(m => item(m, x => x.idx.progress)), { fmt: v => Math.round(v), height: 300, click: openAA, empty: 'None of the selected models has a Progress Index score.' });
+    vbar($('#cIntel'), sel.map(m => item(m, x => x.idx.intelligence, { key: 'intelligence' })), { fmt: f1, height: 300, click: openAA, empty: 'None of the selected models has an Intelligence Index score yet.' });
+    vbar($('#cProg'), sel.map(m => item(m, x => x.idx.progress, { key: 'progress' })), { fmt: v => Math.round(v), height: 300, click: openAA, empty: 'None of the selected models has a Progress Index score.' });
+    vbar($('#cEci'), sel.map(m => item(m, x => x.idx.eci, { key: 'eci' })), { fmt: v => Math.round(v), height: 300, click: openAA, empty: 'None of the selected models has an Epoch Capabilities Index score.' });
   }
 
   function costTask(sel) {
@@ -156,7 +160,7 @@
   function otherIdx(sel) {
     const t = tabs('#ohTabs', 'oh', [['omniscience', 'Omniscience'], ['openness', 'Openness'], ['progress', 'Progress'], ['v1', 'Intelligence v1 (frozen)']], 'omniscience', () => otherIdx(selected()));
     const k = { omniscience: 'omniscience', openness: 'openness', progress: 'progress', v1: 'intelligenceV1' }[t];
-    vbar($('#cOther'), sel.map(m => item(m, x => x.idx[k])), { fmt: f1, height: 280, click: openAA, empty: t === 'v1' ? 'Index v1 was only kept for open-weights models released before 2026-10-25.' : 'No selected model has this index.' });
+    vbar($('#cOther'), sel.map(m => item(m, x => x.idx[k], { key: k })), { fmt: f1, height: 280, click: openAA, empty: t === 'v1' ? 'Index v1 was only kept for open-weights models released before 2026-10-25.' : 'No selected model has this index.' });
   }
 
   function agents(sel) {
@@ -221,26 +225,35 @@
       el.innerHTML = `<div class="tablewrap"><table class="captable"><thead><tr><th class="l">Model</th>${CAPS.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(m => `<tr><td class="l name"><i style="background:${fix(m.color)}"></i>${esc(m.short)}</td>${CAPS.map(c => { const v = m.idx[c.key]; if (v == null) return '<td class="na">–</td>'; const r = rank(m, c.key), a = Math.max(0.06, 1 - (r - 1) / Math.max(1, tot[c.key] - 1)); return `<td style="background:color-mix(in srgb, var(--brand) ${Math.round(a * 55)}%, transparent)"><b>#${r}</b> <span>${f1(v)}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
     } else {
       el.innerHTML = `<div class="grid">${CAPS.map((c, i) => `<div class="mini"><h4>${esc(c.label)}</h4><div class="chart" id="cap${i}"></div></div>`).join('')}</div>`;
-      CAPS.forEach((c, i) => vbar($('#cap' + i), sel.map(m => item(m, x => x.idx[c.key])), { fmt: f1, compact: true, click: openAA }));
+      CAPS.forEach((c, i) => vbar($('#cap' + i), sel.map(m => item(m, x => x.idx[c.key], { key: c.key })), { fmt: f1, compact: true, click: openAA }));
     }
   }
 
   // AA's own benchmark order on its home page, then everything else
   const BENCH_ORDER = ['aa-briefcase', 'omniscience-accuracy', 'omniscience-non-hallucination', 'automationbench-aa', 'terminal-bench-science', 'frontiercode-2-0', 'hle-diamond', 'gdp-pdf', 'terminalbench-4-1', 'critpt-v2-hard', 'aa-analyst-agent', 'harvey-lab-aa', 'enterprise-ops-gym-aa', 'gdpval-aa-normalized', 'aa-3d-elo', 'code2video-elo', 'itbench-aa', 'mlcr-aa', 'mmmu-pro'];
+  // benchmarks AA ran in 2024-2025 (recovered from its archived pages): what older models were measured on
+  const CLASSIC = ['mmlu-pro', 'gpqa-diamond', 'humanitys-last-exam', 'livecodebench', 'scicode', 'math-500', 'aime-2024', 'aime-2025', 'humaneval', 'mmlu', 'mgsm', 'drop', 'mt-bench', 'chatbot-arena-elo', 'ifbench', 'artificial-analysis-long-context-reasoning', 'tau2-bench', 'terminalbench-hard', 'critpt', 'mmlu-aa-2024', 'gpqa-aa-2024', 'math-aa-2024', 'humaneval-aa-2024'];
   function miniGrid(el, defs, sel) {
     const shown = defs.filter(d => sel.some(m => d.get(m) != null));
     el.innerHTML = shown.map((d, i) => `<div class="mini"><h4 title="${esc(d.desc || '')}">${esc(d.label)}</h4><div class="sub">${esc(d.sub || '')}</div><div class="chart" id="${el.id}_${i}"></div></div>`).join('') || '<p class="empty sm">No data for the selected models.</p>';
-    shown.forEach((d, i) => vbar($(`#${el.id}_${i}`), sel.map(m => item(m, d.get)), { fmt: d.fmt, axisFmt: d.axisFmt, sort: d.asc ? 'asc' : 'desc', compact: true, click: openAA }));
+    shown.forEach((d, i) => vbar($(`#${el.id}_${i}`), sel.map(m => item(m, d.get, { key: d.key })), { fmt: d.fmt, axisFmt: d.axisFmt, sort: d.asc ? 'asc' : 'desc', compact: true, click: openAA }));
     return shown.length;
   }
   function benchmarks(sel) {
     const meta = new Map(data.benchmarks.map(b => [b.key, b]));
-    const def = b => ({ label: b.label, sub: (b.elo ? 'Elo' : 'Score (%)') + (b.lower ? ' · lower is better' : ''), get: m => m.bench[b.key], fmt: b.elo ? (v => Math.round(v)) : pct, asc: b.lower });
+    const def = b => ({ key: b.key, label: b.label, sub: (b.elo ? 'Elo' : 'Score (%)') + (b.lower ? ' · lower is better' : ''), get: m => m.bench[b.key], fmt: b.elo ? (v => Math.round(v)) : pct, asc: b.lower });
     const main = BENCH_ORDER.filter(k => meta.has(k)).map(k => def(meta.get(k)));
-    const rest = data.benchmarks.filter(b => !BENCH_ORDER.includes(b.key)).map(def);
+    const classic = CLASSIC.filter(k => meta.has(k)).map(k => def(meta.get(k)));
+    const epochB = data.benchmarks.filter(b => b.key.startsWith('epoch-')).map(def);
+    const openB = data.benchmarks.filter(b => b.key.startsWith('openllm-')).map(def);
+    const used = new Set([...BENCH_ORDER, ...CLASSIC]);
+    const rest = data.benchmarks.filter(b => !used.has(b.key) && !b.key.startsWith('epoch-') && !b.key.startsWith('openllm-')).map(def);
     miniGrid($('#gBench'), main, sel);
+    miniGrid($('#gClassic'), classic, sel);
+    miniGrid($('#gEpoch'), epochB, sel);
+    miniGrid($('#gOpen'), openB, sel);
     const n = miniGrid($('#gBenchMore'), rest, sel);
-    $('#moreBenchSum').textContent = `More benchmarks (${n} with data for the selected models, incl. older evaluations)`;
+    $('#moreBenchSum').textContent = `More Artificial Analysis benchmarks (${n} with data for the selected models)`;
   }
   const PERS = [['expressiveness', 'Expressiveness'], ['organization', 'Organization'], ['transparency', 'Transparency'], ['slop', 'Slop', true], ['informativeness', 'Informativeness'], ['warmth', 'Warmth'], ['conviction', 'Conviction'], ['imagination', 'Imagination']];
   function personality(sel) {
@@ -259,10 +272,32 @@
     ], sel);
   }
 
+  // ------------------------------------------------------------ AA time machine (archived indexes, one value per monthly snapshot)
+  let arch = null;
+  const TM_IDX = [['intelligence', 'Intelligence Index'], ['coding', 'Coding Index'], ['math', 'Math Index'], ['agentic', 'Agentic Index'], ['quality', 'Quality Index (2024)'], ['arenaElo', 'Chatbot Arena Elo'], ['omniscience', 'Omniscience']];
+  async function timeMachine(sel) {
+    const el = $('#cTime'), lineEl = $('#cTimeLine');
+    if (!arch) { try { arch = await (await fetch('data/aa_archive.json', { cache: 'no-cache' })).json(); } catch (e) { el.innerHTML = '<p class="empty sm">Archive not available yet (run a sync).</p>'; return; } }
+    const k = tabs('#tmIdx', 'tmi', TM_IDX, 'intelligence', () => timeMachine(selected()));
+    const snaps = arch.snapshots.filter(d => Object.values(arch.indexes).some(v => v[d] && v[d][k] != null));
+    if (!snaps.length) { el.innerHTML = '<p class="empty sm">No archived values for this index.</p>'; lineEl.innerHTML = ''; return; }
+    const selEl = $('#tmDate');
+    let d = store.get('aad-tm-date-' + k, null);
+    // default: the latest snapshot in which most selected models had this index
+    if (!snaps.includes(d)) { const cov = s => sel.filter(m => (arch.indexes[m.id] || {})[s] && arch.indexes[m.id][s][k] != null).length; d = snaps.slice().sort((a, b) => cov(b) - cov(a) || (b < a ? -1 : 1))[0]; }
+    selEl.innerHTML = snaps.slice().reverse().map(s => `<option value="${s}" ${s === d ? 'selected' : ''}>${s.slice(0, 7)}</option>`).join('');
+    selEl.onchange = () => { store.set('aad-tm-date-' + k, selEl.value); timeMachine(selected()); };
+    const valAt = (m, s) => { const r = (arch.indexes[m.id] || {})[s]; return r && r[k] != null ? r[k] : null; };
+    $('#tmSub').textContent = `${TM_IDX.find(t => t[0] === k)[1]} exactly as artificialanalysis.ai published it in ${d.slice(0, 7)} (Wayback Machine copy). AA revises its indexes, so values from different months are on different scales.`;
+    vbar(el, sel.map(m => item(m, valAt(m, d))), { fmt: k === 'arenaElo' ? (v => Math.round(v)) : f1, height: 280, click: openAA, empty: `None of the selected models was listed with this index in ${d.slice(0, 7)}; pick another month.` });
+    lines(lineEl, sel.map(m => ({ name: m.short, color: m.color, pts: arch.snapshots.map(s => ({ x: Date.parse(s), y: valAt(m, s), label: m.name })).filter(p => p.y != null) })).filter(s => s.pts.length),
+      { yTitle: TM_IDX.find(t => t[0] === k)[1] + ' (as published each month)', height: 340, empty: 'No archived values for the selected models.' });
+  }
+
   // ------------------------------------------------------------ wiring
   function drawAll() {
     const sel = selected();
-    drawPicker(); headline(sel); costTask(sel); scatterSec(sel); progress(sel); otherIdx(sel); agents(sel); safety(sel); cyber(sel); decision(sel); caps(sel); benchmarks(sel); personality(sel); speed(sel);
+    drawPicker(); headline(sel); timeMachine(sel); costTask(sel); scatterSec(sel); progress(sel); otherIdx(sel); agents(sel); safety(sel); cyber(sel); decision(sel); caps(sel); benchmarks(sel); personality(sel); speed(sel);
   }
   for (const [id, fn] of [['#caAll', agents], ['#sfAll', safety], ['#cyAll', cyber], ['#deAll', decision]]) $(id).onchange = () => fn(selected());
   $('#theme').onclick = () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('theme', d); } catch (e) { /* ignore */ } drawAll(); };

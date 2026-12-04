@@ -9,9 +9,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2026-08-26",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.1,
+  "price_out": 0.3,
+  "tps": 120.4
  },
  {
   "slug": "agnes-2-5-pro-theta",
@@ -373,8 +373,8 @@
   "estimated": false,
   "context": 256000,
   "released": "2025-11-11",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -387,8 +387,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-11-13",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -429,8 +429,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-02-05",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -667,8 +667,8 @@
   "estimated": false,
   "context": 922000,
   "released": "2026-04-23",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1059,8 +1059,8 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-05-14",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1087,8 +1087,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-04-15",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1101,9 +1101,9 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-03-27",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.3,
+  "price_out": 1.2,
+  "tps": 102.92
  },
  {
   "slug": "magistral-medium-2509",
@@ -1115,9 +1115,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-09-18",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 2,
+  "price_out": 5,
+  "tps": 45.09
  },
  {
   "slug": "mercury-2-5",
@@ -1143,8 +1143,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-12-11",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1185,8 +1185,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-12-04",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1325,9 +1325,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-11-26",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.3,
+  "price_out": 2.5,
+  "tps": 182.44
  },
  {
   "slug": "nova-2-0-omni-reasoning-low",
@@ -1339,8 +1339,8 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-11-26",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0.3,
+  "price_out": 2.5,
   "tps": null
  },
  {
@@ -1353,8 +1353,8 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-11-26",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0.3,
+  "price_out": 2.5,
   "tps": null
  },
  {
@@ -1423,9 +1423,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-04-30",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 2.5,
+  "price_out": 12.5,
+  "tps": 34.61
  },
  {
   "slug": "o3",
@@ -1465,9 +1465,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2026-08-10",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.11,
+  "price_out": 0.33,
+  "tps": 140.19
  },
  {
   "slug": "qwen3-5-omni-flash",
