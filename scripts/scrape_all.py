@@ -429,7 +429,7 @@ def main(argv=None):
                                                       ("imgOut", "outputModalityImage"), ("audioOut", "outputModalitySpeech"))} if d else {},
             "price": {"in": num(g("price1mInputTokens")), "out": num(g("price1mOutputTokens")), "blended": num(d.get("price1mBlended0To3To1")),
                       "cache": num(g("cacheHitPrice")), "task": num(r.get("intelligenceIndexCostPerTask")) if num(r.get("intelligenceIndexCostPerTask")) is not None else num((d.get("costTask") or {}).get("total")), "class": r.get("priceClass")},
-            "speed": {"tps": num(r.get("outputSpeed") if r.get("outputSpeed") is not None else d.get("outputSpeed"), 1), "ttft": num(r.get("timeToFirstToken") if r.get("timeToFirstToken") is not None else d.get("timeToFirstToken"), 2), "ttfa": num(r.get("timeToFirstAnswerToken"), 2),
+            "speed": {"tps": num(r.get("outputSpeed") if r.get("outputSpeed") is not None else d.get("outputSpeed"), 1), "ttft": num(r.get("timeToFirstToken") if r.get("timeToFirstToken") is not None else d.get("timeToFirstToken"), 2), "ttfa": num(r.get("timeToFirstAnswerToken") if r.get("timeToFirstAnswerToken") is not None else d.get("timeToFirstAnswerToken"), 2),
                       "task": num(g("intelligenceIndexTimePerTask"), 1)},
             "tokens": num((d.get("intelligenceIndexOutputTokensPerTask") or {}).get("output") if isinstance(d.get("intelligenceIndexOutputTokensPerTask"), dict) else d.get("intelligenceIndexOutputTokensPerTask"), 0),
             "tokensTask": {k: num(v, 0) for k, v in d["intelligenceIndexOutputTokensPerTask"].items()} if isinstance(d.get("intelligenceIndexOutputTokensPerTask"), dict) else None,
@@ -530,6 +530,20 @@ def main(argv=None):
     if old.get("count") and len(models) < 0.8 * old["count"]:
         sys.exit(f"refusing to overwrite all_models.json: {len(models)} models vs {old['count']} before")
     atomic_write(OUT, json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
+    # this hub's own monthly record of AA's live indexes (the time machine's newest months: Wayback copies of AA's current
+    # layout only hold the ~25-130 models its pages embed). The current month is overwritten by each sync; older months stay.
+    hist_p = DATA / "live_history.json"
+    hist = json.loads(hist_p.read_text(encoding="utf8")) if hist_p.exists() else {"source": "daily sync of artificialanalysis.ai", "months": {}}
+    month = {}
+    for m in models:
+        if m.get("gone") or m["id"].startswith(("epoch:", "openllm:", "history:", "progress:")):
+            continue
+        v = {k: round(x, 3) for k, x in m["idx"].items() if k not in ("eci", "intelligenceV1") and isinstance(x, (int, float))}
+        if v:
+            month[m["id"]] = v
+    if month:
+        hist["months"][today[:7]] = {"date": today, "indexes": month}
+        atomic_write(hist_p, json.dumps(hist, separators=(",", ":"), ensure_ascii=False) + "\n")
     log(f"all_models.json: {len(models)} models ({sum(m['open'] for m in models)} open weights, {sum(m['deprecated'] for m in models)} deprecated); "
         + ", ".join(f'{i["key"]}={i["n"]}' for i in out["indexes"]) + f"; {len(out['benchmarks'])} benchmarks")
 

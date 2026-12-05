@@ -5,6 +5,7 @@
   const css = `
   .aaw-set-btn{font:inherit;font-size:13.5px;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
   .aaw-set-btn:hover{color:var(--fg);background:var(--soft)}
+  @media (max-width:900px){.aaw-lbl{display:none}.aaw-set-btn{padding:7px 8px}}
   .aaw-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgb(0 0 0/.45);padding:16px}
   .aaw-box{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:0 20px 60px rgb(0 0 0/.35)}
   .aaw-box h2{margin:0 0 4px;font:500 22px/1.2 var(--serif)}
@@ -23,7 +24,7 @@
   if (!nav) return;
   const btn = document.createElement('button');
   btn.className = 'aaw-set-btn'; btn.title = 'Settings: API keys, sync'; btn.setAttribute('aria-label', 'Settings');
-  btn.textContent = '⚙ Settings';
+  btn.innerHTML = '⚙<span class="aaw-lbl"> Settings</span>';
   nav.insertBefore(btn, nav.firstChild);
 
   async function call(method, path, body) {

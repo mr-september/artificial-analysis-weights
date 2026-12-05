@@ -54,10 +54,15 @@
   let preset = store.get('aad-preset', 'latest'), custom = store.get('aad-custom', null);
   const urlModels = new URLSearchParams(location.search).get('models');
   if (urlModels) { preset = 'custom'; custom = urlModels.split(',').map(s => resolve(s.trim())).filter(Boolean).map(m => m.id); }
-  const PRESETS = [['latest', 'Latest from each lab'], ['latestOpen', 'Latest open weights'], ['top', 'Top 20 by intelligence'], ['custom', 'Custom']];
+  const PRESETS = [['latest', 'Latest from each lab'], ['latestOpen', 'Latest open weights'], ['top', 'Top 20 by intelligence'], ['topOpen', 'Top 20 open weights'], ['custom', 'Custom']];
   function selIds() {
     if (preset === 'custom' && custom) return custom.filter(id => byId.has(id));
     if (preset === 'top') return ALL.filter(m => !m.deprecated && m.idx.intelligence != null).sort((a, b) => b.idx.intelligence - a.idx.intelligence).slice(0, 20).map(m => m.id);
+    if (preset === 'topOpen') {  // best open-weights models, one per model family (its highest-scoring effort level)
+      const fams = new Map();
+      for (const m of ALL) if (m.open && !m.deprecated && m.idx.intelligence != null) { const c = fams.get(m.family); if (!c || m.idx.intelligence > c.idx.intelligence) fams.set(m.family, m); }
+      return [...fams.values()].sort((a, b) => b.idx.intelligence - a.idx.intelligence).slice(0, 20).map(m => m.id);
+    }
     if (preset === 'latestOpen') {
       const open = ALL.filter(m => m.open && !m.deprecated && m.released && m.idx.intelligence != null);
       const fams = new Map(); for (const m of open) { const c = fams.get(m.family); if (!c || m.idx.intelligence > c.idx.intelligence) fams.set(m.family, m); }
@@ -192,7 +197,8 @@
         return item(m, best ? get(best) : null, { sub: best ? `best harness: ${best.agent} (${best.model})` : sub(m) });
       });
     }
-    vbar($('#cAgents'), items, { fmt, axisFmt: t === 'cost' ? usd : t === 'time' ? dur : undefined, sort: t === 'index' ? 'desc' : 'asc', height: 300, empty: noData('a Coding Agent Index result', rows.length), click: openAA });
+    vbar($('#cAgents'), items, { fmt, axisFmt: t === 'cost' ? usd : t === 'time' ? dur : undefined, sort: t === 'index' ? 'desc' : 'asc', height: 300, empty: noData('a Coding Agent Index result', rows.length), click: openAA,
+      naWhy: `Artificial Analysis has run its Coding Agent Index on ${new Set(rows.map(r => r.modelSlug || r.model)).size} models only (each with the agent harnesses it supports); tick “all evaluated” to see every agent + model combination.` });
   }
 
   function safety(sel) {
@@ -301,29 +307,66 @@
     ], sel);
   }
 
-  // ------------------------------------------------------------ AA time machine (archived indexes, one value per monthly snapshot)
+  // ------------------------------------------------------------ AA time machine (archived indexes, one value per month)
+  // Sources, per month: Wayback Machine copies of artificialanalysis.ai (several copies in a month are merged, later ones
+  // win) and this hub's own daily sync (data/live_history.json), which covers every model AA lists today.
   let arch = null;
-  const TM_IDX = [['intelligence', 'Intelligence Index'], ['coding', 'Coding Index'], ['math', 'Math Index'], ['agentic', 'Agentic Index'], ['quality', 'Quality Index (2024)'], ['arenaElo', 'Chatbot Arena Elo'], ['omniscience', 'Omniscience']];
+  const TM_IDX = [['intelligence', 'Intelligence Index'], ['coding', 'Coding Index'], ['math', 'Math Index'], ['agentic', 'Agentic Index'], ['omniscience', 'Omniscience'],
+    ['openness', 'Openness Index'], ['quality', 'Quality Index (2024)'], ['arenaElo', 'Chatbot Arena Elo']];
+  async function loadArchive() {
+    const get = async u => { try { const r = await fetch(u, { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const [wb, live] = await Promise.all([get('data/aa_archive.json'), get('data/live_history.json')]);
+    if (!wb && !live) return null;
+    const months = {}, from = {};  // months[YYYY-MM][modelId][index] = value; from[YYYY-MM] = 'wayback' | 'live' | 'both'
+    for (const snap of ((wb && wb.snapshots) || []).slice().sort()) {
+      const mo = snap.slice(0, 7);
+      for (const [id, byDate] of Object.entries(wb.indexes)) {
+        const r = byDate[snap]; if (!r) continue;
+        const row = ((months[mo] = months[mo] || {})[id] = months[mo][id] || {});
+        for (const [k, v] of Object.entries(r)) if (v != null) { row[k] = v; from[mo] = 'wayback'; }
+      }
+    }
+    for (const [mo, rec] of Object.entries((live && live.months) || {})) {
+      const mm = (months[mo] = months[mo] || {});
+      for (const [id, r] of Object.entries(rec.indexes)) mm[id] = Object.assign(mm[id] || {}, r);
+      from[mo] = from[mo] ? 'both' : 'live';
+    }
+    return { months, from, list: Object.keys(months).sort() };
+  }
   async function timeMachine(sel) {
     const el = $('#cTime'), lineEl = $('#cTimeLine');
-    if (!arch) { try { arch = await (await fetch('data/aa_archive.json', { cache: 'no-cache' })).json(); } catch (e) { el.innerHTML = '<p class="empty sm">Archive not available yet (run a sync).</p>'; return; } }
-    const k = tabs('#tmIdx', 'tmi', TM_IDX, 'intelligence', () => timeMachine(selected()));
-    const snaps = arch.snapshots.filter(d => Object.values(arch.indexes).some(v => v[d] && v[d][k] != null));
-    if (!snaps.length) { el.innerHTML = '<p class="empty sm">No archived values for this index.</p>'; lineEl.innerHTML = ''; return; }
+    if (!arch) arch = await loadArchive();
+    if (!arch) { el.innerHTML = '<p class="empty sm">Archive not available yet (run a sync).</p>'; lineEl.innerHTML = ''; return; }
+    const has = (id, mo, k) => { const r = (arch.months[mo] || {})[id]; return r && r[k] != null ? r[k] : null; };
+    // a selected version with no archived history borrows it from another version of the same model (marked *)
+    const histOf = (m, k) => [m, ...nearby(m)].find(o => arch.list.some(mo => has(o.id, mo, k) != null)) || m;
+    const anyFor = k => sel.some(m => arch.list.some(mo => has(histOf(m, k).id, mo, k) != null));
+    // only indexes with data for the selection (the others show as disabled-looking counts)
+    const avail = TM_IDX.filter(([k]) => arch.list.some(mo => Object.values(arch.months[mo]).some(r => r[k] != null)));
+    const usable = avail.filter(([k]) => anyFor(k)), hidden = avail.filter(([k]) => !anyFor(k));
+    const lastOf = k => arch.list.filter(mo => Object.values(arch.months[mo]).some(r => r[k] != null)).pop();
+    const k = tabs('#tmIdx', 'tmi', usable.length ? usable : avail, 'intelligence', () => timeMachine(selected()));
+    const hiddenNote = hidden.length ? ` Not shown: ${hidden.map(([h, l]) => `${l} (published until ${lastOf(h)})`).join(', ')}, none of the selected models was listed with them; select older models to see them.` : '';
+    const label = TM_IDX.find(t => t[0] === k)[1];
+    const months = arch.list.filter(mo => Object.values(arch.months[mo]).some(r => r[k] != null));
+    const valAt = (m, mo) => has(histOf(m, k).id, mo, k);
+    const cov = mo => sel.filter(m => valAt(m, mo) != null).length;
     const selEl = $('#tmDate');
     let d = store.get('aad-tm-date-' + k, null);
-    // default: the latest snapshot in which most selected models had this index
-    if (!snaps.includes(d)) { const cov = s => sel.filter(m => (arch.indexes[m.id] || {})[s] && arch.indexes[m.id][s][k] != null).length; d = snaps.slice().sort((a, b) => cov(b) - cov(a) || (b < a ? -1 : 1))[0]; }
-    selEl.innerHTML = snaps.slice().reverse().map(s => `<option value="${s}" ${s === d ? 'selected' : ''}>${s.slice(0, 7)}</option>`).join('');
+    if (!months.includes(d) || !cov(d)) { const best = Math.max(0, ...months.map(cov)); d = months.slice().reverse().find(mo => cov(mo) === best) || months[months.length - 1]; }
+    selEl.innerHTML = months.slice().reverse().map(mo => `<option value="${mo}" ${mo === d ? 'selected' : ''}>${mo} · ${cov(mo)}/${sel.length} selected${arch.from[mo] === 'live' ? ' · hub records' : ''}</option>`).join('');
     selEl.onchange = () => { store.set('aad-tm-date-' + k, selEl.value); timeMachine(selected()); };
-    // a selected version with no archived history borrows it from another version of the same model (marked *)
-    const histOf = m => [m, ...nearby(m)].find(o => arch.indexes[o.id] && Object.values(arch.indexes[o.id]).some(r => r[k] != null)) || m;
-    const valAt = (m, s) => { const r = (arch.indexes[histOf(m).id] || {})[s]; return r && r[k] != null ? r[k] : null; };
-    $('#tmSub').textContent = `${TM_IDX.find(t => t[0] === k)[1]} exactly as artificialanalysis.ai published it in ${d.slice(0, 7)} (Wayback Machine copy). AA revises its indexes, so values from different months are on different scales.`;
-    vbar(el, sel.map(m => item(m, valAt(m, d), histOf(m) !== m ? { faint: true, sub: sub(m) + ` · history of ${histOf(m).name} (another version of the same model)` } : {})), { fmt: k === 'arenaElo' ? (v => Math.round(v)) : f1, height: 280, click: openAA, empty: `None of the selected models was listed with this index in ${d.slice(0, 7)}; pick another month.` });
-    lines(lineEl, sel.map(m => ({ name: m.short + (histOf(m) !== m ? ' *' : ''), color: m.color, pts: arch.snapshots.map(s => ({ x: Date.parse(s), y: valAt(m, s), label: m.name })).filter(p => p.y != null) })).filter(s => s.pts.length),
-      { yTitle: TM_IDX.find(t => t[0] === k)[1] + ' (as published each month)', height: 420, empty: 'No archived values for the selected models.' });
+    const last = months[months.length - 1], nowMo = new Date().toISOString().slice(0, 7);
+    const stopped = last && last < nowMo && last < (arch.list[arch.list.length - 1] || '') ? ` Artificial Analysis stopped publishing the ${label} after ${last}.` : '';
+    const src = arch.from[d] === 'live' ? 'recorded by this hub' : arch.from[d] === 'both' ? 'Wayback Machine copies plus this hub\'s own records' : 'Wayback Machine copies';
+    $('#tmSub').textContent = `${label} exactly as artificialanalysis.ai published it in ${d} (${src}). AA revises its indexes, so values from different months are on different scales.${stopped}` +
+      hiddenNote;
+    vbar(el, sel.map(m => item(m, valAt(m, d), histOf(m, k) !== m ? { faint: true, sub: sub(m) + ` · history of ${histOf(m, k).name} (another version of the same model)` } : {})),
+      { fmt: k === 'arenaElo' ? (v => Math.round(v)) : f1, height: 280, click: openAA, naWhy: 'They were not listed with this index that month: older Wayback copies only hold the models AA\'s pages embedded, and newer models did not exist yet.', empty: `None of the selected models was listed with this index in ${d}; pick another month.` });
+    lines(lineEl, sel.map(m => ({ name: m.short + (histOf(m, k) !== m ? ' *' : ''), color: m.color, pts: months.map(mo => ({ x: Date.parse(mo + '-15'), y: valAt(m, mo), label: m.name })).filter(p => p.y != null) })).filter(s => s.pts.length),
+      { yTitle: label + ' (as published each month)', height: 420, empty: `No archived ${label} values for the selected models: pick an index without (–), or other models.` });
   }
+
 
   // ------------------------------------------------------------ wiring
   function drawAll() {

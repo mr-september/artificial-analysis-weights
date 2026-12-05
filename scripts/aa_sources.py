@@ -65,7 +65,7 @@ def overlay(detail, extra, log):
         for am in a.get("models", []):
             d = detail.setdefault(am["id"], {})
             ev, pr = am.get("evaluations") or {}, am.get("pricing") or {}
-            perf = am.get("performance_v3") or {}
+            perf = am.get("performance_v3") or {}  # AA's current measurements; the old "performance" block is empty from 2026-12-10
             old = am.get("performance") or {}
             fill = {
                 "slug": am.get("slug"), "name": am.get("name"), "releaseDate": am.get("release_date"),
@@ -74,6 +74,7 @@ def overlay(detail, extra, log):
                 "cacheHitPrice": pr.get("price_1m_cache_hit_tokens"),
                 "outputSpeed": perf.get("mean_output_tokens_per_second") or old.get("median_output_tokens_per_second"),
                 "timeToFirstToken": perf.get("mean_time_to_first_token_seconds") or old.get("median_time_to_first_token_seconds"),
+                "timeToFirstAnswerToken": perf.get("mean_time_to_first_answer_token_seconds") or old.get("median_time_to_first_answer_token_seconds"),
             }
             for k, v in fill.items():
                 if v is not None and d.get(k) is None:

@@ -216,3 +216,6 @@ footer p:last-child { margin: 0; }
 .heart:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* anchored to the top-right under the bar (not to the 34px heart), so it can never clip on narrow screens */
 .supportmenu { position: fixed; top: 60px; right: max(12px, calc((100vw - 1240px) / 2 + 16px)); z-index: 25; }
+/* tablets: the header holds the section links, Settings, theme and the CTA; tighten it so it never overflows */
+@media (max-width: 900px) { .bar nav a, .bar nav button { padding: 7px 8px; } }
+@media (min-width: 721px) and (max-width: 900px) { .bar .wrap { gap: 6px; } }

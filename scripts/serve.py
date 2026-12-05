@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_DIRS = ("assets/", "docs/screenshots/", "tests/")
-ALLOWED_FILES = {"index.html", "indexes.html", "weights.html", "LICENSE", "data/models.json", "data/models_v1.json", "data/all_models.json", "data/aa_archive.json"}
+ALLOWED_FILES = {"index.html", "indexes.html", "weights.html", "LICENSE", "data/models.json", "data/models_v1.json", "data/all_models.json", "data/aa_archive.json", "data/live_history.json"}
 ENV_FILE = Path(os.environ.get("AAW_ENV_FILE", Path.home() / ".config" / "aa-weights" / "aa.env"))
 SYNC_UNIT = os.environ.get("AAW_SYNC_UNIT", "aa-weights-sync.service")
 TAILSCALE = ipaddress.ip_network("100.64.0.0/10")

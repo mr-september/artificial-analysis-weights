@@ -35,14 +35,16 @@
    */
   function vbar(el, items, opts = {}) {
     const fmt = opts.fmt || (v => short(v));
-    // every model passed in gets a slot; models without a value go last as an "n/a" stub, so all charts show the same models
+    // models without a value get no bar: they are named in a line under the chart (opts.keepMissing: true draws n/a stubs)
     const has = d => (opts.parts ? opts.parts.some(p => d.parts && d.parts[p.key] > 0) : d.v != null && isFinite(d.v));
     const missing = items.filter(d => !has(d)).map(d => ({ ...d, na: true, v: 0 }));
     items = items.filter(has);
     if (opts.parts) for (const d of items) d.v = opts.parts.reduce((s, p) => s + (d.parts[p.key] || 0), 0);
     if (opts.sort !== false) items.sort((a, b) => (opts.sort === 'asc' ? a.v - b.v : b.v - a.v));
-    if (!items.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data for the selected models.')}</p>`; return; }
-    if (opts.keepMissing !== false) items = items.concat(missing);
+    const naNames = missing.map(d => (d.name || d.label));
+    const naLine = naNames.length ? `<p class="note nafoot">No data here for ${naNames.length === 1 ? '' : naNames.length + ' selected models: '}${esc(naNames.slice(0, 12).join(', '))}${naNames.length > 12 ? ` and ${naNames.length - 12} more` : ''}. ${opts.naWhy || 'Not every model is evaluated on every benchmark: older models were scored on the benchmarks of their time (see Classic benchmarks and Epoch AI), newer ones on the current suites.'}</p>` : '';
+    if (!items.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data for the selected models.')}</p>${naNames.length && naNames.length < 40 ? naLine : ''}`; return; }
+    if (opts.keepMissing === true) items = items.concat(missing);
     const W = Math.max(240, el.clientWidth || 600), n = items.length;
     const longest = Math.min(opts.compact ? 18 : 26, Math.max(...items.map(d => d.label.length)));
     const M = { l: opts.compact ? 34 : 44, r: 8, t: 20, b: Math.max(40, longest * (opts.compact ? 4.4 : 5.2) + 14) };
@@ -73,7 +75,7 @@
     g += `<line class="zero" x1="${M.l}" x2="${W - M.r}" y1="${sy(0)}" y2="${sy(0)}"/>`;
     const legend = opts.parts ? `<div class="legend">${opts.parts.map((p, j) => `<span><i class="dot" style="background:${p.color === 'lab' ? css('--fg') : p.color};${p.color === 'lab' ? `opacity:${1 - j * 0.3}` : ''}"></i>${esc(p.label)}</span>`).join('')}</div>` : '';
     const nNa = items.filter(d => d.na).length, nAlt = items.filter(d => d.faint).length;
-    const foot = (nNa ? `<p class="note nafoot">n/a: no source (Artificial Analysis, its archive, Epoch AI, Open LLM Leaderboard, LMArena, LiveBench, Aider, models.dev, OpenRouter) has this for ${nNa} of the ${items.length} selected models.</p>` : '') + (nAlt ? `<p class="note nafoot">* value from another version or effort level of the same model, or the last value a source published (hover for which).</p>` : '');
+    const foot = (nNa ? `<p class="note nafoot">n/a: no source (Artificial Analysis, its archive, Epoch AI, Open LLM Leaderboard, LMArena, LiveBench, Aider, models.dev, OpenRouter) has this for ${nNa} of the ${items.length} selected models.</p>` : opts.keepMissing === true ? '' : naLine) + (nAlt ? `<p class="note nafoot">* value from another version or effort level of the same model, or the last value a source published (hover for which).</p>` : '');
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>${legend}${foot}`;
     bindTips(el, k => { const d = items[+k]; if (!d) return null; if (d.na) return `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>No data for this metric on Artificial Analysis`; if (opts.tip) return opts.tip(d); let t = `<b>${esc(d.name || d.label)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}<br>${esc(opts.unit || '')} <b class="in">${esc(fmt(d.v))}</b>`; if (opts.parts) t += opts.parts.map(p => `<br><span>${esc(p.label)}:</span> ${esc(fmt(d.parts[p.key] || 0))}`).join(''); return t; }, k => items[+k] && opts.click && opts.click(items[+k]));
   }

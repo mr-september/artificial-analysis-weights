@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const out = []; let fail = 0;
   for (const [name, st] of Object.entries(states)) for (const w of WIDTHS) {
     const f = document.createElement('iframe'); f.style.cssText = `width:${w}px;height:900px;border:0;display:block`;
-    f.src = `../index.html?state=${st}`; document.getElementById('frames').appendChild(f);
+    f.src = `../weights.html?state=${st}`; document.getElementById('frames').appendChild(f);
     await new Promise(r => f.addEventListener('load', r)); await sleep(700);
     const d = f.contentDocument, root = d.documentElement;
     const bad = [...d.querySelectorAll('body *')].filter(e => !e.closest('svg, .tablewrap, .pickpanel, [hidden]') && e.getBoundingClientRect().right > w + 1 && getComputedStyle(e).position !== 'fixed').slice(0, 4).map(e => e.tagName + '.' + (e.className.baseVal ?? e.className) + '#' + e.id + ':' + Math.round(e.getBoundingClientRect().right));
