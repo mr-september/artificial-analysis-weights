@@ -4,8 +4,9 @@
 
 Small settings API, accepted only from loopback, private-LAN and Tailscale (100.64.0.0/10) addresses and only from this
 site's own pages (Origin check):
-    GET  /api/settings   whether an Artificial Analysis API key is configured (masked), last sync times
-    POST /api/settings   {"apiKey": "..."} saves the key (empty string removes it); validated against the AA API first
+    GET  /api/settings   which keys are configured (masked), last sync times
+    POST /api/settings   {"apiKey": "..."} and/or {"hfToken": "..."} saves the Artificial Analysis API key / Hugging Face
+                         token (empty string removes it); each is validated against its service first
     POST /api/sync       starts the sync service (systemd user unit aa-weights-sync.service) in the background
 The key lives in AAW_ENV_FILE (default ~/.config/aa-weights/aa.env, mode 0600), the file the sync service, Server Panel's
 config editor and `aa-weights set-api-key` use as well. It is never sent back to the browser.
@@ -22,25 +23,25 @@ TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 KEY_RE = re.compile(r"^[A-Za-z0-9_\-]{10,200}$")
 
 
-def read_key():
+def read_key(name="AA_API_KEY"):
     try:
         for line in ENV_FILE.read_text(encoding="utf8").splitlines():
-            if line.startswith("AA_API_KEY="):
+            if line.startswith(name + "="):
                 return line.split("=", 1)[1].strip().strip('"').strip("'")
     except OSError:
         pass
     return ""
 
 
-def write_key(key):
+def write_key(key, name="AA_API_KEY"):
     ENV_FILE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     lines = []
     try:
-        lines = [l for l in ENV_FILE.read_text(encoding="utf8").splitlines() if not l.startswith("AA_API_KEY=")]
+        lines = [l for l in ENV_FILE.read_text(encoding="utf8").splitlines() if not l.startswith(name + "=")]
     except OSError:
         pass
     if key:
-        lines.append(f"AA_API_KEY={key}")
+        lines.append(f"{name}={key}")
     tmp = ENV_FILE.with_name("." + ENV_FILE.name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf8") as f:
@@ -59,6 +60,22 @@ def check_key(key):
         raise ValueError("Artificial Analysis rejected this key" if e.code in (401, 403) else f"Artificial Analysis answered HTTP {e.code}")
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"could not reach Artificial Analysis: {e}")
+
+
+def check_hf(token):
+    """Validates a Hugging Face token (read access is enough); returns its kind or raises ValueError."""
+    req = urllib.request.Request("https://huggingface.co/api/whoami-v2", headers={"Authorization": "Bearer " + token, "User-Agent": "aa-weights settings check"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return ((json.loads(r.read()).get("auth") or {}).get("accessToken") or {}).get("role") or "valid"
+    except urllib.error.HTTPError as e:
+        raise ValueError("Hugging Face rejected this token" if e.code in (401, 403) else f"Hugging Face answered HTTP {e.code}")
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"could not reach Hugging Face: {e}")
+
+
+def masked(k):
+    return (k[:5] + "…" + k[-4:]) if k else None
 
 
 def mtime(p):
@@ -109,9 +126,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def settings(self):
-        key = read_key()
+        key, hf = read_key(), read_key("HF_TOKEN")
         sync_state = subprocess.run(["systemctl", "--user", "is-active", SYNC_UNIT], capture_output=True, text=True).stdout.strip()
-        return {"hasKey": bool(key), "masked": (key[:5] + "…" + key[-4:]) if key else None, "envFile": str(ENV_FILE),
+        return {"hasKey": bool(key), "masked": masked(key), "hasHf": bool(hf), "hfMasked": masked(hf), "envFile": str(ENV_FILE),
+                "lastCatalogs": mtime(ROOT / "data" / "catalogs.json"),
                 "lastSync": mtime(ROOT / "data" / "all_models.json"), "lastApi": mtime(ROOT / "data" / "cache" / "aa_api.json"),
                 "lastBrowser": mtime(ROOT / "data" / "cache" / "aa_browser.json"), "syncRunning": sync_state in ("active", "activating")}
 
@@ -128,6 +146,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)) or b"{}")
             except ValueError:
                 return self.json_reply(400, {"error": "bad JSON"})
+            if "hfToken" in body:
+                tok = str(body.get("hfToken") or "").strip()
+                if tok and not KEY_RE.match(tok):
+                    return self.json_reply(400, {"error": "that does not look like a Hugging Face token"})
+                kind = None
+                if tok:
+                    try:
+                        kind = check_hf(tok)
+                    except ValueError as e:
+                        return self.json_reply(400, {"error": str(e)})
+                write_key(tok, "HF_TOKEN")
+                if "apiKey" not in body:
+                    return self.json_reply(200, {**self.settings(), "hfKind": kind})
             key = str(body.get("apiKey", "")).strip()
             if key and not KEY_RE.match(key):
                 return self.json_reply(400, {"error": "that does not look like an API key"})

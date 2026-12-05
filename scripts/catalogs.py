@@ -7,6 +7,9 @@
   model's own lab when it is the only provider route ("org/model" ids; "~org" aliases and router pseudo-models skipped).
 - LMArena leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, official): human-preference Elo for
   text, webdev, vision, search and document arenas ("overall" category of the latest published leaderboard), plus license.
+- LiveBench (livebench.ai, contamination-free, questions refreshed every release): the latest LiveBench 2.0 release
+  (overall + category scores, the site's own weighting) and the last release of the original suite for older models.
+  There is no documented API; the site publishes these CSV/JSON files openly and the release ids come from its bundle.
 - Aider polyglot leaderboard (github.com/Aider-AI/aider): percent of 225 Exercism coding tasks solved in two tries.
 
 external.py matches these records to the model list by lab + normalised name and only fills values that are missing;
@@ -22,6 +25,7 @@ MODELS_DEV = "https://models.dev/api.json"
 OPENROUTER = "https://openrouter.ai/api/v1/models"
 LMARENA = ("https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config={}&split=latest&offset={}&length=100&where="
            + urllib.parse.quote("\"category\"='overall'"))
+LIVEBENCH = "https://livebench.ai"
 AIDER = "https://raw.githubusercontent.com/Aider-AI/aider/main/aider/website/_data/polyglot_leaderboard.yml"
 # models.dev provider id -> lab (first-party APIs only)
 FIRST_PARTY = {"anthropic": "anthropic", "openai": "openai", "google": "google", "mistral": "mistral", "deepseek": "deepseek", "xai": "xai",
@@ -31,7 +35,8 @@ FIRST_PARTY = {"anthropic": "anthropic", "openai": "openai", "google": "google",
 OR_ORG = {"meta-llama": "meta", "mistralai": "mistral", "z-ai": "zai", "x-ai": "xai", "qwen": "alibaba", "moonshotai": "kimi",
           "bytedance-seed": "bytedance", "amazon": "amazon", "microsoft": "microsoft", "ibm-granite": "ibm", "allenai": "ai2", "nousresearch": "nous"}
 ARENAS = {"text": "lmarena-text", "webdev": "lmarena-webdev", "vision": "lmarena-vision", "search": "lmarena-search", "document": "lmarena-document"}
-LABELS = {"lmarena-text": "LMArena Text Elo", "lmarena-webdev": "LMArena WebDev Elo", "lmarena-vision": "LMArena Vision Elo",
+LABELS = {"livebench-overall": "LiveBench 2.0 overall", "livebench-v1-overall": "LiveBench (original suite) overall",
+          "lmarena-text": "LMArena Text Elo", "lmarena-webdev": "LMArena WebDev Elo", "lmarena-vision": "LMArena Vision Elo",
           "lmarena-search": "LMArena Search Elo", "lmarena-document": "LMArena Document Elo", "aider-polyglot": "Aider Polyglot (pass@2)"}
 
 
@@ -115,6 +120,57 @@ def lmarena():
     return list(out.values()), published
 
 
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def livebench():
+    import csv, io, re
+    page = get(LIVEBENCH + "/", raw=True)
+    bundle = get(LIVEBENCH + "/" + re.search(r'src="\.?/?(static/js/main\.[0-9a-f]+\.js)"', page)[1], raw=True)
+    v2 = json.loads(re.search(r"\bYt=(\[[^\]]*\])", bundle)[1])
+    v1 = json.loads(re.search(r'\ben=\[\.\.\.(\["20[^\]]*\])', bundle)[1])
+    meta = {m[1]: (m[2], m[3]) for m in re.finditer(r'"([^"]+)":\{url:"[^"]*",(?:huggingface:"[^"]*",)?organization:"([^"]+)",displayName:"([^"]+)"', bundle)}
+    out = {}
+
+    def add(model, key, value, release):
+        org, disp = meta.get(model, ("", model))
+        e = out.setdefault(model, {"lab": org.lower(), "name": disp, "id": model, "date": release, "bench": {}})
+        e["bench"][key] = round(value, 1)
+
+    def scores(table, cats, weights):
+        for r in csv.DictReader(io.StringIO(table)):
+            per = {}
+            for cat, cols in cats.items():
+                vals = [_num(r.get(c)) for c in cols]
+                if vals and all(v is not None for v in vals):
+                    per[cat] = sum(vals) / len(vals)
+            yield r["model"], per, (sum(v * weights.get(c, 1) for c, v in per.items()) / sum(weights.get(c, 1) for c in per)
+                                    if len(per) == len(cats) else None)
+
+    # LiveBench 2.0: newest release
+    rel = v2[-1]
+    cats = get(f"{LIVEBENCH}/data/{rel}/categories.json")
+    weights = cats.pop("_overall_weights", {}) or {}
+    date = f"{rel[:4]}-{rel[4:6]}-{rel[6:]}"
+    for model, per, overall in scores(get(f"{LIVEBENCH}/data/{rel}/table.csv", raw=True), cats, weights):
+        if overall is not None:
+            add(model, "livebench-overall", overall, date)
+        for cat, v in per.items():
+            k = "livebench-" + re.sub(r"[^a-z0-9]+", "-", cat.lower()).strip("-")
+            LABELS.setdefault(k, f"LiveBench 2.0: {cat}")
+            add(model, k, v, date)
+    # original suite: last release, overall = mean of the category averages (as the site computed it)
+    d1 = v1[-1].replace("-", "_")
+    for model, _, overall in scores(get(f"{LIVEBENCH}/v1/table_{d1}.csv", raw=True), get(f"{LIVEBENCH}/v1/categories_{d1}.json"), {}):
+        if overall is not None:
+            add(model, "livebench-v1-overall", overall, v1[-1])
+    return list(out.values())
+
+
 def aider():
     import yaml  # PyYAML (present on the host); only this source needs it
     best = {}
@@ -129,9 +185,9 @@ def main(max_age_days=1):
     old = json.loads(OUT.read_text(encoding="utf8")) if OUT.exists() else {}
     if old and time.time() - OUT.stat().st_mtime < max_age_days * 86400 - 3600:
         return
-    out = dict(old, labels=LABELS)
+    out = dict(old)
     for name, fn in (("models.dev", models_dev), ("openrouter", openrouter),
-                     ("lmarena", lmarena), ("aider", aider)):
+                     ("lmarena", lmarena), ("livebench", livebench), ("aider", aider)):
         try:
             res = fn()
             if name == "lmarena":
@@ -141,6 +197,7 @@ def main(max_age_days=1):
                 log(f"catalogs: {name} {len(res)} records")
         except Exception as e:  # noqa: BLE001
             log(f"catalogs: {name} download failed ({e}); keeping the previous data")
+    out["labels"] = {**old.get("labels", {}), **LABELS}
     out["generated"] = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
     tmp = OUT.with_suffix(".tmp")
     tmp.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf8")

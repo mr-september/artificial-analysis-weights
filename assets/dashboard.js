@@ -271,13 +271,16 @@
     const openB = data.benchmarks.filter(b => b.key.startsWith('openllm-')).map(def);
     const community = k => k.startsWith('lmarena-') || k.startsWith('aider-');
     const arenaB = data.benchmarks.filter(b => community(b.key)).map(def);
+    const liveOrder = k => (k === 'livebench-overall' ? 0 : k === 'livebench-v1-overall' ? 2 : 1);
+    const liveB = data.benchmarks.filter(b => b.key.startsWith('livebench-')).sort((a, b) => liveOrder(a.key) - liveOrder(b.key)).map(def);
     const used = new Set([...BENCH_ORDER, ...CLASSIC]);
-    const rest = data.benchmarks.filter(b => !used.has(b.key) && !b.key.startsWith('epoch-') && !b.key.startsWith('openllm-') && !community(b.key)).map(def);
+    const rest = data.benchmarks.filter(b => !used.has(b.key) && !b.key.startsWith('epoch-') && !b.key.startsWith('openllm-') && !community(b.key) && !b.key.startsWith('livebench-')).map(def);
     miniGrid($('#gBench'), main, sel);
     miniGrid($('#gClassic'), classic, sel);
     miniGrid($('#gEpoch'), epochB, sel);
     miniGrid($('#gOpen'), openB, sel);
     miniGrid($('#gArena'), arenaB, sel);
+    miniGrid($('#gLive'), liveB, sel);
     const n = miniGrid($('#gBenchMore'), rest, sel);
     $('#moreBenchSum').textContent = `More Artificial Analysis benchmarks (${n} with data for the selected models)`;
   }

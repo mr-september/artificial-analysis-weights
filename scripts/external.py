@@ -233,11 +233,12 @@ def merge_catalogs(models, log):
     if not p.exists():
         return {}
     cat = json.loads(p.read_text(encoding="utf8"))
-    strict, loose = {}, {}
+    strict, loose, any_lab = {}, {}, {}
     for m in models:
         o = org_key(m["creator"])
         for idx, st in ((strict, True), (loose, False)):
             idx.setdefault((o, cat_key(m["name"], st)), []).append(m)
+        any_lab.setdefault(cat_key(m["name"], True), []).append(m)
 
     def targets(lab, name, released=None, strict_only=False):
         o = org_key(lab) or lab_of(name)
@@ -246,6 +247,10 @@ def merge_catalogs(models, log):
             if c:
                 # a catalog entry released far from the model is another model with a recycled name
                 return [m for m in c if not (released and m.get("released") and days(released, m["released"]) > 200)]
+        if not o:  # unknown lab (e.g. a bare LiveBench id): accept a name that only one lab uses
+            c = any_lab.get(cat_key(name, True), [])
+            if len({org_key(m["creator"]) for m in c}) == 1:
+                return c
         return []
 
     filled = {}
@@ -306,9 +311,11 @@ def merge_catalogs(models, log):
         return False if re.search(r"non[- ]?(reasoning|thinking)|no[- ]thinking", n) else True if re.search(r"thinking|reasoning", n) else None
 
     scored = {}
-    for source, label in (("lmarena", "LMArena"), ("aider", "Aider polyglot leaderboard")):
+    for source, label in (("lmarena", "LMArena"), ("livebench", "LiveBench"), ("aider", "Aider polyglot leaderboard")):
         for r in cat.get(source, []):
             cands = targets(r.get("lab") or "", r["name"], strict_only=True)  # "GPT-5 Chat" is not GPT-5
+            if not cands and r.get("id"):
+                cands = targets(r.get("lab") or "", r["id"], strict_only=True)
             t = thinking(r["name"])
             cands = [m for m in cands if t is None or (thinking(m["name"]) == t if thinking(m["name"]) is not None else not (t and m.get("reasoning") is False))]
             dte = entry_date(r["name"]) or (entry_date(r.get("command") or "") if source == "aider" else None)
@@ -324,9 +331,12 @@ def merge_catalogs(models, log):
                     top = max(cands, key=lambda m: order.index(m["effort"].lower()) if (m.get("effort") or "").lower() in order else -1)
                     exact = [m for m in cands if m.get("effort") == top.get("effort")]
                 cands = exact
-            else:
-                plain = [m for m in cands if not m.get("effort")]
-                cands = plain or cands
+            else:  # no effort stated: the model's default/unsuffixed entry, else its highest effort level (others borrow in the UI)
+                plain = [m for m in cands if not m.get("effort") and thinking(m["name"]) is not False]  # not the "(Non-reasoning)" variant
+                if not plain and cands:
+                    top = max(cands, key=lambda m: order.index(m["effort"].lower()) if (m.get("effort") or "").lower() in order else -1)
+                    plain = [m for m in cands if m.get("effort") == top.get("effort")]
+                cands = plain
             when = cat.get("lmarenaPublished", {}) if source == "lmarena" else {}
             for m in cands:
                 for k, v in r["bench"].items():

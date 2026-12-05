@@ -80,6 +80,7 @@ FAMILY_BENCH = {
 NOT_BENCH = {"parameters", "inferenceParametersActiveBillions", "contextWindowTokens", "intelligenceIndex", "progressIndex", "omniscience",
              "cacheHitPrice", "cacheHitDiscountPercent", "pricePer1k1mpImages", "canonicalIntelligenceIndexTokenCount", "opennessIndex"}
 NOT_BENCH_PREFIX = ("price", "intelligenceIndex", "outputTokens", "timeTo", "median", "_")
+DERIVED = ("models.dev", "OpenRouter", "LMArena", "LiveBench", "Aider")
 LOWER_BETTER = {"omniscience-hallucination-rate"}
 
 # Benchmarks: leaderboard "scores" keys (0-1 fractions unless noted) -> label.
@@ -455,7 +456,7 @@ def main(argv=None):
     # best-effort: a failed download keeps the previously saved file, so a source being down never removes data.
     import archive_aa, catalogs, epoch, external, openllm
     for name, fn in (("AA archive", lambda: archive_aa.main(["--limit", str(a.archive_limit)])), ("Epoch AI", epoch.main),
-                     ("models.dev / OpenRouter / LMArena / Aider", catalogs.main),
+                     ("models.dev / OpenRouter / LMArena / LiveBench / Aider", catalogs.main),
                      ("Open LLM Leaderboard", lambda: openllm.main(keep_repos=[m["weights"].split("huggingface.co/")[-1].strip("/") for m in models if "huggingface.co/" in (m.get("weights") or "")]))):
         try:
             fn()
@@ -475,9 +476,12 @@ def main(argv=None):
         src = m.setdefault("src", {})
         for grp in ("idx", "bench", "price", "speed"):
             for k, v in (prev.get(grp) or {}).items():
+                key = k if grp in ("idx", "bench") else f"{grp}.{k}"
+                # values matched from data/catalogs.json are re-derived every run (that file keeps its data when a download fails)
+                if ((prev.get("src") or {}).get(key) or "").startswith(DERIVED):
+                    continue
                 if v is not None and (m.get(grp) or {}).get(k) is None:
                     m.setdefault(grp, {})[k] = v
-                    key = k if grp in ("idx", "bench") else f"{grp}.{k}"
                     src[key] = (prev.get("src") or {}).get(key) or f"kept: last published {prev.get('lastSeen', 'earlier')}"
                     kept_vals += 1
         for k in ("params", "active", "context", "maxOutput", "cutoff", "released", "license", "weights", "costTask", "tokensTask", "personality", "cyberDetail", "safetyDetail", "epoch", "compute", "archived"):
@@ -516,7 +520,7 @@ def main(argv=None):
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "source": BASE, "count": len(models),
         "indexes": [dict(i, n=sum(1 for m in models if i["key"] in m["idx"])) for i in INDEXES],
-        "benchmarks": [{"key": k, "label": BENCH_LABELS.get(k) or ext_labels.get(k) or k.replace("-", " ").title(), "source": next((s_ for p_, s_ in (("epoch-", "epoch"), ("openllm-", "openllm"), ("lmarena-", "lmarena"), ("aider-", "aider")) if k.startswith(p_)), "aa"), "elo": k in elo, "lower": k in LOWER_BETTER,
+        "benchmarks": [{"key": k, "label": BENCH_LABELS.get(k) or ext_labels.get(k) or k.replace("-", " ").title(), "source": next((s_ for p_, s_ in (("epoch-", "epoch"), ("openllm-", "openllm"), ("lmarena-", "lmarena"), ("livebench-", "livebench"), ("aider-", "aider")) if k.startswith(p_)), "aa"), "elo": k in elo, "lower": k in LOWER_BETTER,
                         "n": sum(1 for m in models if k in m["bench"])}
                        for k in sorted(present, key=lambda k: -sum(1 for m in models if k in m["bench"]))],
         "models": models, "codingAgents": extra["codingAgents"], "searchApi": extra["searchApi"],
