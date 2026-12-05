@@ -9,9 +9,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2026-08-26",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.1,
+  "price_out": 0.3,
+  "tps": 120.4
  },
  {
   "slug": "agnes-2-5-pro-theta",
@@ -19,13 +19,13 @@
   "name": "Agnes 2.5 Pro Theta",
   "creator": "Sapiens AI",
   "reasoning": true,
-  "index": 24.03,
+  "index": 24.08,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-07",
   "price_in": 0.1,
   "price_out": 0.3,
-  "tps": null
+  "tps": 144.7
  },
  {
   "slug": "apodex-1-1",
@@ -33,12 +33,26 @@
   "name": "Apodex 1.1",
   "creator": "Apodex",
   "reasoning": true,
-  "index": 13.67,
+  "index": 13.722,
   "estimated": false,
   "context": 256000,
   "released": "2026-08-30",
   "price_in": 0.3,
   "price_out": 3,
+  "tps": 136.5
+ },
+ {
+  "slug": "astra-for-law-6-2",
+  "family": "astra-for-law-6-2",
+  "name": "Astra for Law 6.2 (Max)",
+  "creator": "OpenAI",
+  "reasoning": true,
+  "index": null,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-17",
+  "price_in": 8,
+  "price_out": 40,
   "tps": null
  },
  {
@@ -53,7 +67,7 @@
   "released": "2026-07-24",
   "price_in": 0.2,
   "price_out": 0.7,
-  "tps": null
+  "tps": 694.0
  },
  {
   "slug": "claude-fable-5-2",
@@ -61,13 +75,13 @@
   "name": "Claude Fable 5.2 (Max, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 64.56,
+  "index": 64.766,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-09",
   "price_in": 8,
   "price_out": 40,
-  "tps": null
+  "tps": 108.8
  },
  {
   "slug": "claude-fable-5-2-high",
@@ -75,13 +89,13 @@
   "name": "Claude Fable 5.2 (High, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 61.82,
+  "index": 61.872,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-09",
   "price_in": 8,
   "price_out": 40,
-  "tps": null
+  "tps": 107.6
  },
  {
   "slug": "claude-fable-5-2-low",
@@ -89,13 +103,13 @@
   "name": "Claude Fable 5.2 (Low, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 53.92,
+  "index": 53.892,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-09",
   "price_in": 8,
   "price_out": 40,
-  "tps": null
+  "tps": 107.4
  },
  {
   "slug": "claude-fable-5-2-medium",
@@ -103,13 +117,13 @@
   "name": "Claude Fable 5.2 (Medium, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 56.41,
+  "index": 56.322,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-09",
   "price_in": 8,
   "price_out": 40,
-  "tps": null
+  "tps": 107.2
  },
  {
   "slug": "claude-fable-5-2-xhigh",
@@ -117,13 +131,13 @@
   "name": "Claude Fable 5.2 (Xhigh, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 62.22,
+  "index": 62.217,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-09",
   "price_in": 8,
   "price_out": 40,
-  "tps": null
+  "tps": 106.3
  },
  {
   "slug": "claude-haiku-5-5",
@@ -131,13 +145,13 @@
   "name": "Claude Haiku 5.5 (Max)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 36.48,
+  "index": 36.535,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-07",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 242.6
  },
  {
   "slug": "claude-haiku-5-5-high",
@@ -145,13 +159,13 @@
   "name": "Claude Haiku 5.5 (High)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 29.87,
+  "index": 29.975,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-07",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 218.9
  },
  {
   "slug": "claude-haiku-5-5-low",
@@ -159,13 +173,13 @@
   "name": "Claude Haiku 5.5 (Low)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 18.62,
+  "index": 18.618,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-07",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 208.1
  },
  {
   "slug": "claude-haiku-5-5-medium",
@@ -173,13 +187,13 @@
   "name": "Claude Haiku 5.5 (Medium)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 24.6,
+  "index": 24.601,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-07",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 214.0
  },
  {
   "slug": "claude-haiku-5-5-xhigh",
@@ -187,13 +201,13 @@
   "name": "Claude Haiku 5.5 (Xhigh)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 34.64,
+  "index": 34.588,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-07",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 229.5
  },
  {
   "slug": "claude-opus-5-5",
@@ -201,13 +215,13 @@
   "name": "Claude Opus 5.5 (Max, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 59.11,
+  "index": 59.125,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 4,
   "price_out": 20,
-  "tps": null
+  "tps": 113.2
  },
  {
   "slug": "claude-opus-5-5-high",
@@ -215,13 +229,13 @@
   "name": "Claude Opus 5.5 (High, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 51.84,
+  "index": 51.785,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 4,
   "price_out": 20,
-  "tps": null
+  "tps": 106.5
  },
  {
   "slug": "claude-opus-5-5-low",
@@ -229,13 +243,13 @@
   "name": "Claude Opus 5.5 (Low, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 34.75,
+  "index": 34.753,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 4,
   "price_out": 20,
-  "tps": null
+  "tps": 107.1
  },
  {
   "slug": "claude-opus-5-5-medium",
@@ -243,13 +257,13 @@
   "name": "Claude Opus 5.5 (Medium, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 48.21,
+  "index": 48.259,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 4,
   "price_out": 20,
-  "tps": null
+  "tps": 107.8
  },
  {
   "slug": "claude-opus-5-5-xhigh",
@@ -257,13 +271,13 @@
   "name": "Claude Opus 5.5 (Xhigh, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 57.44,
+  "index": 57.515,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 4,
   "price_out": 20,
-  "tps": null
+  "tps": 107.3
  },
  {
   "slug": "claude-sonnet-5-5",
@@ -271,13 +285,13 @@
   "name": "Claude Sonnet 5.5 (Max, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 54.54,
+  "index": 54.728,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-28",
   "price_in": 2,
   "price_out": 10,
-  "tps": null
+  "tps": 148.3
  },
  {
   "slug": "claude-sonnet-5-5-high",
@@ -285,13 +299,13 @@
   "name": "Claude Sonnet 5.5 (High, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 41.52,
+  "index": 41.484,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-28",
   "price_in": 2,
   "price_out": 10,
-  "tps": null
+  "tps": 136.9
  },
  {
   "slug": "claude-sonnet-5-5-low",
@@ -299,13 +313,13 @@
   "name": "Claude Sonnet 5.5 (Low, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 25.65,
+  "index": 25.599,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-28",
   "price_in": 2,
   "price_out": 10,
-  "tps": null
+  "tps": 139.0
  },
  {
   "slug": "claude-sonnet-5-5-medium",
@@ -313,13 +327,13 @@
   "name": "Claude Sonnet 5.5 (Medium, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 30.82,
+  "index": 30.87,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-28",
   "price_in": 2,
   "price_out": 10,
-  "tps": null
+  "tps": 135.3
  },
  {
   "slug": "claude-sonnet-5-5-xhigh",
@@ -327,13 +341,13 @@
   "name": "Claude Sonnet 5.5 (Xhigh, Default Fallback)",
   "creator": "Anthropic",
   "reasoning": true,
-  "index": 49.92,
+  "index": 49.874,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-28",
   "price_in": 2,
   "price_out": 10,
-  "tps": null
+  "tps": 137.4
  },
  {
   "slug": "deepseek-v4-flash-vision",
@@ -347,7 +361,7 @@
   "released": "2026-08-21",
   "price_in": 0.44,
   "price_out": 1.32,
-  "tps": null
+  "tps": 161.5
  },
  {
   "slug": "doubao-seed-code",
@@ -359,8 +373,8 @@
   "estimated": false,
   "context": 256000,
   "released": "2025-11-11",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -373,8 +387,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-11-13",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -389,7 +403,7 @@
   "released": "2026-02-19",
   "price_in": 2,
   "price_out": 12,
-  "tps": null
+  "tps": 121.1
  },
  {
   "slug": "gemini-3-5-flash-lite",
@@ -397,55 +411,13 @@
   "name": "Gemini 3.5 Flash-Lite",
   "creator": "Google",
   "reasoning": true,
-  "index": 11.66,
+  "index": 11.656,
   "estimated": false,
   "context": 1000000,
   "released": "2026-07-21",
   "price_in": 0.3,
   "price_out": 2.5,
-  "tps": null
- },
- {
-  "slug": "gemini-3-8-flash",
-  "family": "gemini-3-8-flash",
-  "name": "Gemini 3.8 Flash (High)",
-  "creator": "Google",
-  "reasoning": true,
-  "index": 30.85,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-02",
-  "price_in": 0.75,
-  "price_out": 3.75,
-  "tps": null
- },
- {
-  "slug": "gemini-3-8-flash-low",
-  "family": "gemini-3-8-flash",
-  "name": "Gemini 3.8 Flash (Low)",
-  "creator": "Google",
-  "reasoning": true,
-  "index": 22.55,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-02",
-  "price_in": 0.75,
-  "price_out": 3.75,
-  "tps": null
- },
- {
-  "slug": "gemini-3-8-flash-medium",
-  "family": "gemini-3-8-flash",
-  "name": "Gemini 3.8 Flash (Medium)",
-  "creator": "Google",
-  "reasoning": true,
-  "index": 30.08,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-02",
-  "price_in": 0.75,
-  "price_out": 3.75,
-  "tps": null
+  "tps": 321.6
  },
  {
   "slug": "gemini-3-deep-think",
@@ -457,8 +429,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-02-05",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -467,13 +439,27 @@
   "name": "Gemini 4 Argon (High)",
   "creator": "Google",
   "reasoning": true,
-  "index": 50.41,
+  "index": 50.513,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-30",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
+  "price_in": 4,
+  "price_out": 20,
+  "tps": 76.1
+ },
+ {
+  "slug": "gemini-4-argon-medium",
+  "family": "gemini-4-argon",
+  "name": "Gemini 4 Argon (Medium)",
+  "creator": "Google",
+  "reasoning": true,
+  "index": 47.705,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-09-30",
+  "price_in": 4,
+  "price_out": 20,
+  "tps": 71.2
  },
  {
   "slug": "gemini-4-carbon",
@@ -481,13 +467,13 @@
   "name": "Gemini 4 Carbon (High)",
   "creator": "Google",
   "reasoning": true,
-  "index": 60.03,
+  "index": 60.127,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-28",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
+  "price_in": 4,
+  "price_out": 20,
+  "tps": 51.7
  },
  {
   "slug": "gemini-4-carbon-low",
@@ -495,13 +481,13 @@
   "name": "Gemini 4 Carbon (Low)",
   "creator": "Google",
   "reasoning": true,
-  "index": 54.22,
+  "index": 54.17,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-28",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
+  "price_in": 4,
+  "price_out": 20,
+  "tps": 47.6
  },
  {
   "slug": "gemini-4-carbon-medium",
@@ -509,13 +495,13 @@
   "name": "Gemini 4 Carbon (Medium)",
   "creator": "Google",
   "reasoning": true,
-  "index": 58.26,
+  "index": 58.36,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-28",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
+  "price_in": 4,
+  "price_out": 20,
+  "tps": 51.9
  },
  {
   "slug": "gemini-4-hydrogen",
@@ -523,13 +509,13 @@
   "name": "Gemini 4 Hydrogen (Xhigh)",
   "creator": "Google",
   "reasoning": true,
-  "index": 53.92,
+  "index": 54.071,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-12",
   "price_in": 1.5,
   "price_out": 7.5,
-  "tps": null
+  "tps": 165.7
  },
  {
   "slug": "gemini-4-hydrogen-high",
@@ -537,13 +523,13 @@
   "name": "Gemini 4 Hydrogen (High)",
   "creator": "Google",
   "reasoning": true,
-  "index": 50.79,
+  "index": 50.989,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-12",
   "price_in": 1.5,
   "price_out": 7.5,
-  "tps": null
+  "tps": 153.2
  },
  {
   "slug": "gemini-4-hydrogen-low",
@@ -551,13 +537,13 @@
   "name": "Gemini 4 Hydrogen (Low)",
   "creator": "Google",
   "reasoning": true,
-  "index": 26.89,
+  "index": 26.894,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-12",
   "price_in": 1.5,
   "price_out": 7.5,
-  "tps": null
+  "tps": 148.4
  },
  {
   "slug": "gemini-4-hydrogen-medium",
@@ -565,13 +551,83 @@
   "name": "Gemini 4 Hydrogen (Medium)",
   "creator": "Google",
   "reasoning": true,
-  "index": 41.23,
+  "index": 41.132,
   "estimated": false,
   "context": 1000000,
   "released": "2026-11-12",
   "price_in": 1.5,
   "price_out": 7.5,
-  "tps": null
+  "tps": 163.4
+ },
+ {
+  "slug": "gemini-4-neon",
+  "family": "gemini-4-neon",
+  "name": "Gemini 4 Neon (Xhigh)",
+  "creator": "Google",
+  "reasoning": true,
+  "index": 61.55,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-18",
+  "price_in": 3,
+  "price_out": 15,
+  "tps": 85.4
+ },
+ {
+  "slug": "gemini-4-neon-high",
+  "family": "gemini-4-neon",
+  "name": "Gemini 4 Neon (High)",
+  "creator": "Google",
+  "reasoning": true,
+  "index": 59.821,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-18",
+  "price_in": 3,
+  "price_out": 15,
+  "tps": 95.8
+ },
+ {
+  "slug": "gemini-4-neon-low",
+  "family": "gemini-4-neon",
+  "name": "Gemini 4 Neon (Low)",
+  "creator": "Google",
+  "reasoning": true,
+  "index": 44.083,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-18",
+  "price_in": 3,
+  "price_out": 15,
+  "tps": 93.6
+ },
+ {
+  "slug": "gemini-4-neon-medium",
+  "family": "gemini-4-neon",
+  "name": "Gemini 4 Neon (Medium)",
+  "creator": "Google",
+  "reasoning": true,
+  "index": 54.913,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-18",
+  "price_in": 3,
+  "price_out": 15,
+  "tps": 96.6
+ },
+ {
+  "slug": "glm-5-4",
+  "family": "glm-5-4",
+  "name": "GLM-5.4 (Max)",
+  "creator": "Z AI",
+  "reasoning": true,
+  "index": 41.682,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-12-02",
+  "price_in": 1.4,
+  "price_out": 4.4,
+  "tps": 94.1
  },
  {
   "slug": "gpt-5-3-codex",
@@ -585,7 +641,7 @@
   "released": "2026-02-05",
   "price_in": 1.75,
   "price_out": 14,
-  "tps": null
+  "tps": 70.7
  },
  {
   "slug": "gpt-5-5-instant-06-26",
@@ -599,7 +655,7 @@
   "released": "2026-06-25",
   "price_in": 5,
   "price_out": 30,
-  "tps": null
+  "tps": 144.3
  },
  {
   "slug": "gpt-5-5-pro",
@@ -611,78 +667,8 @@
   "estimated": false,
   "context": 922000,
   "released": "2026-04-23",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
- },
- {
-  "slug": "gpt-6-1-sol",
-  "family": "gpt-6-1-sol",
-  "name": "GPT-6.1 Sol (Max)",
-  "creator": "OpenAI",
-  "reasoning": true,
-  "index": 54.61,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-29",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
- },
- {
-  "slug": "gpt-6-1-sol-high",
-  "family": "gpt-6-1-sol",
-  "name": "GPT-6.1 Sol (High)",
-  "creator": "OpenAI",
-  "reasoning": true,
-  "index": 50.33,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-29",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
- },
- {
-  "slug": "gpt-6-1-sol-low",
-  "family": "gpt-6-1-sol",
-  "name": "GPT-6.1 Sol (Low)",
-  "creator": "OpenAI",
-  "reasoning": true,
-  "index": 34.8,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-29",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
- },
- {
-  "slug": "gpt-6-1-sol-medium",
-  "family": "gpt-6-1-sol",
-  "name": "GPT-6.1 Sol (Medium)",
-  "creator": "OpenAI",
-  "reasoning": true,
-  "index": 46.35,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-29",
-  "price_in": 2,
-  "price_out": 10,
-  "tps": null
- },
- {
-  "slug": "gpt-6-1-sol-xhigh",
-  "family": "gpt-6-1-sol",
-  "name": "GPT-6.1 Sol (Xhigh)",
-  "creator": "OpenAI",
-  "reasoning": true,
-  "index": 52.46,
-  "estimated": false,
-  "context": 1000000,
-  "released": "2026-09-29",
-  "price_in": 2,
-  "price_out": 10,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -691,13 +677,13 @@
   "name": "GPT-6.1 Terra (Max)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 51.33,
+  "index": 51.391,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-26",
   "price_in": 1,
   "price_out": 5,
-  "tps": null
+  "tps": 50.0
  },
  {
   "slug": "gpt-6-1-terra-high",
@@ -705,13 +691,13 @@
   "name": "GPT-6.1 Terra (High)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 42.43,
+  "index": 42.535,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-26",
   "price_in": 1,
   "price_out": 5,
-  "tps": null
+  "tps": 46.7
  },
  {
   "slug": "gpt-6-1-terra-low",
@@ -719,13 +705,13 @@
   "name": "GPT-6.1 Terra (Low)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 29.42,
+  "index": 29.417,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-26",
   "price_in": 1,
   "price_out": 5,
-  "tps": null
+  "tps": 49.5
  },
  {
   "slug": "gpt-6-1-terra-medium",
@@ -733,13 +719,13 @@
   "name": "GPT-6.1 Terra (Medium)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 38.17,
+  "index": 38.115,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-26",
   "price_in": 1,
   "price_out": 5,
-  "tps": null
+  "tps": 52.2
  },
  {
   "slug": "gpt-6-1-terra-non-reasoning",
@@ -747,13 +733,13 @@
   "name": "GPT-6.1 Terra (Non-reasoning)",
   "creator": "OpenAI",
   "reasoning": false,
-  "index": 30.52,
+  "index": 30.465,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-26",
   "price_in": 1,
   "price_out": 5,
-  "tps": null
+  "tps": 52.6
  },
  {
   "slug": "gpt-6-1-terra-xhigh",
@@ -767,77 +753,147 @@
   "released": "2026-10-26",
   "price_in": 1,
   "price_out": 5,
-  "tps": null
+  "tps": 48.9
  },
  {
-  "slug": "gpt-6-astra",
-  "family": "gpt-6-astra",
-  "name": "GPT-6 Astra (Max)",
+  "slug": "gpt-6-2-astra",
+  "family": "gpt-6-2-astra",
+  "name": "GPT-6.2 Astra (Max)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 56.85,
+  "index": 62.189,
   "estimated": false,
   "context": 1000000,
-  "released": "2026-09-03",
-  "price_in": 10,
-  "price_out": 50,
-  "tps": null
+  "released": "2026-11-17",
+  "price_in": 8,
+  "price_out": 40,
+  "tps": 37.1
  },
  {
-  "slug": "gpt-6-astra-high",
-  "family": "gpt-6-astra",
-  "name": "GPT-6 Astra (High)",
+  "slug": "gpt-6-2-astra-high",
+  "family": "gpt-6-2-astra",
+  "name": "GPT-6.2 Astra (High)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 54.85,
+  "index": 60.29,
   "estimated": false,
   "context": 1000000,
-  "released": "2026-09-03",
-  "price_in": 10,
-  "price_out": 50,
-  "tps": null
+  "released": "2026-11-17",
+  "price_in": 8,
+  "price_out": 40,
+  "tps": 36.3
  },
  {
-  "slug": "gpt-6-astra-low",
-  "family": "gpt-6-astra",
-  "name": "GPT-6 Astra (Low)",
+  "slug": "gpt-6-2-astra-low",
+  "family": "gpt-6-2-astra",
+  "name": "GPT-6.2 Astra (Low)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 43.33,
+  "index": 45.65,
   "estimated": false,
   "context": 1000000,
-  "released": "2026-09-03",
-  "price_in": 10,
-  "price_out": 50,
-  "tps": null
+  "released": "2026-11-17",
+  "price_in": 8,
+  "price_out": 40,
+  "tps": 34.7
  },
  {
-  "slug": "gpt-6-astra-medium",
-  "family": "gpt-6-astra",
-  "name": "GPT-6 Astra (Medium)",
+  "slug": "gpt-6-2-astra-medium",
+  "family": "gpt-6-2-astra",
+  "name": "GPT-6.2 Astra (Medium)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 51.55,
+  "index": 57.049,
   "estimated": false,
   "context": 1000000,
-  "released": "2026-09-03",
-  "price_in": 10,
-  "price_out": 50,
-  "tps": null
+  "released": "2026-11-17",
+  "price_in": 8,
+  "price_out": 40,
+  "tps": 37.2
  },
  {
-  "slug": "gpt-6-astra-xhigh",
-  "family": "gpt-6-astra",
-  "name": "GPT-6 Astra (Xhigh)",
+  "slug": "gpt-6-2-astra-xhigh",
+  "family": "gpt-6-2-astra",
+  "name": "GPT-6.2 Astra (Xhigh)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 55.31,
+  "index": 61.762,
   "estimated": false,
   "context": 1000000,
-  "released": "2026-09-03",
-  "price_in": 10,
-  "price_out": 50,
-  "tps": null
+  "released": "2026-11-17",
+  "price_in": 8,
+  "price_out": 40,
+  "tps": 34.8
+ },
+ {
+  "slug": "gpt-6-2-sol",
+  "family": "gpt-6-2-sol",
+  "name": "GPT-6.2 Sol (Max)",
+  "creator": "OpenAI",
+  "reasoning": true,
+  "index": 57.258,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-17",
+  "price_in": 2,
+  "price_out": 10,
+  "tps": 54.1
+ },
+ {
+  "slug": "gpt-6-2-sol-high",
+  "family": "gpt-6-2-sol",
+  "name": "GPT-6.2 Sol (High)",
+  "creator": "OpenAI",
+  "reasoning": true,
+  "index": 54.839,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-17",
+  "price_in": 2,
+  "price_out": 10,
+  "tps": 50.9
+ },
+ {
+  "slug": "gpt-6-2-sol-low",
+  "family": "gpt-6-2-sol",
+  "name": "GPT-6.2 Sol (Low)",
+  "creator": "OpenAI",
+  "reasoning": true,
+  "index": 40.553,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-17",
+  "price_in": 2,
+  "price_out": 10,
+  "tps": 48.5
+ },
+ {
+  "slug": "gpt-6-2-sol-medium",
+  "family": "gpt-6-2-sol",
+  "name": "GPT-6.2 Sol (Medium)",
+  "creator": "OpenAI",
+  "reasoning": true,
+  "index": 52.425,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-17",
+  "price_in": 2,
+  "price_out": 10,
+  "tps": 52.0
+ },
+ {
+  "slug": "gpt-6-2-sol-xhigh",
+  "family": "gpt-6-2-sol",
+  "name": "GPT-6.2 Sol (Xhigh)",
+  "creator": "OpenAI",
+  "reasoning": true,
+  "index": 55.634,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-11-17",
+  "price_in": 2,
+  "price_out": 10,
+  "tps": 50.7
  },
  {
   "slug": "gpt-6-luna",
@@ -845,13 +901,13 @@
   "name": "GPT-6 Luna (Max)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 27.86,
+  "index": 27.855,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 142.3
  },
  {
   "slug": "gpt-6-luna-high",
@@ -859,13 +915,13 @@
   "name": "GPT-6 Luna (High)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 21.43,
+  "index": 21.48,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 129.2
  },
  {
   "slug": "gpt-6-luna-low",
@@ -873,13 +929,13 @@
   "name": "GPT-6 Luna (Low)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 9.67,
+  "index": 9.666,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 116.3
  },
  {
   "slug": "gpt-6-luna-medium",
@@ -887,13 +943,13 @@
   "name": "GPT-6 Luna (Medium)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 18.45,
+  "index": 18.454,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 127.7
  },
  {
   "slug": "gpt-6-luna-non-reasoning",
@@ -901,13 +957,13 @@
   "name": "GPT-6 Luna (Non-reasoning)",
   "creator": "OpenAI",
   "reasoning": false,
-  "index": 9.44,
+  "index": 9.442,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 106.1
  },
  {
   "slug": "gpt-6-luna-xhigh",
@@ -915,13 +971,13 @@
   "name": "GPT-6 Luna (Xhigh)",
   "creator": "OpenAI",
   "reasoning": true,
-  "index": 23.45,
+  "index": 23.451,
   "estimated": false,
   "context": 1000000,
   "released": "2026-09-22",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 134.6
  },
  {
   "slug": "gpt-6-sol-daybreak-blue",
@@ -943,13 +999,13 @@
   "name": "Grok 4.7 (Xhigh)",
   "creator": "SpaceXAI",
   "reasoning": true,
-  "index": 35.49,
+  "index": 35.366,
   "estimated": false,
   "context": 500000,
   "released": "2026-09-21",
   "price_in": 2,
   "price_out": 6,
-  "tps": null
+  "tps": 83.3
  },
  {
   "slug": "grok-4-7-high",
@@ -957,13 +1013,13 @@
   "name": "Grok 4.7 (High)",
   "creator": "SpaceXAI",
   "reasoning": true,
-  "index": 35.21,
+  "index": 35.176,
   "estimated": false,
   "context": 500000,
   "released": "2026-09-21",
   "price_in": 2,
   "price_out": 6,
-  "tps": null
+  "tps": 83.7
  },
  {
   "slug": "grok-4-7-low",
@@ -971,12 +1027,26 @@
   "name": "Grok 4.7 (Low)",
   "creator": "SpaceXAI",
   "reasoning": true,
-  "index": 31.13,
+  "index": 31.132,
   "estimated": false,
   "context": 500000,
   "released": "2026-09-21",
   "price_in": 2,
   "price_out": 6,
+  "tps": 83.8
+ },
+ {
+  "slug": "joyai-vl",
+  "family": "joyai-vl",
+  "name": "JoyAI-VL-Preview",
+  "creator": "Joy Future Academy",
+  "reasoning": true,
+  "index": 27.918,
+  "estimated": false,
+  "context": 1048576,
+  "released": "2026-11-17",
+  "price_in": null,
+  "price_out": null,
   "tps": null
  },
  {
@@ -989,8 +1059,8 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-05-14",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -999,7 +1069,7 @@
   "name": "JT-4.1 Flash 236B A21B",
   "creator": "China Mobile",
   "reasoning": true,
-  "index": 18.95,
+  "index": 18.953,
   "estimated": false,
   "context": 262144,
   "released": "2026-11-11",
@@ -1017,8 +1087,8 @@
   "estimated": false,
   "context": 128000,
   "released": "2026-04-15",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1031,9 +1101,9 @@
   "estimated": false,
   "context": 256000,
   "released": "2026-03-27",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.3,
+  "price_out": 1.2,
+  "tps": 102.92
  },
  {
   "slug": "magistral-medium-2509",
@@ -1045,9 +1115,9 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-09-18",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 2,
+  "price_out": 5,
+  "tps": 45.09
  },
  {
   "slug": "mercury-2-5",
@@ -1061,7 +1131,7 @@
   "released": "2026-09-08",
   "price_in": 0.2,
   "price_out": 0.75,
-  "tps": null
+  "tps": 547.3
  },
  {
   "slug": "mi-dm-k-2-5-pro-dec28",
@@ -1073,9 +1143,37 @@
   "estimated": false,
   "context": 128000,
   "released": "2025-12-11",
+  "price_in": 0,
+  "price_out": 0,
+  "tps": null
+ },
+ {
+  "slug": "midm-k-3-0-pro",
+  "family": "midm-k-3-0-pro",
+  "name": "Mi:dm K 3.0 Pro",
+  "creator": "Korea Telecom",
+  "reasoning": true,
+  "index": 10.583,
+  "estimated": false,
+  "context": 262144,
+  "released": "2026-11-29",
   "price_in": null,
   "price_out": null,
   "tps": null
+ },
+ {
+  "slug": "minimax-m4",
+  "family": "minimax-m4",
+  "name": "MiniMax-M4",
+  "creator": "MiniMax",
+  "reasoning": true,
+  "index": 46.698,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-12-03",
+  "price_in": 0.8,
+  "price_out": 3.1,
+  "tps": 149.3
  },
  {
   "slug": "motif-2-12-7b",
@@ -1086,9 +1184,9 @@
   "index": null,
   "estimated": false,
   "context": 128000,
-  "released": null,
-  "price_in": null,
-  "price_out": null,
+  "released": "2025-12-04",
+  "price_in": 0,
+  "price_out": 0,
   "tps": null
  },
  {
@@ -1097,13 +1195,13 @@
   "name": "Muse Ember (Max)",
   "creator": "Meta",
   "reasoning": true,
-  "index": 36.02,
+  "index": 36.092,
   "estimated": false,
   "context": 1048576,
   "released": "2026-11-09",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 329.5
  },
  {
   "slug": "muse-ember-xhigh",
@@ -1111,13 +1209,13 @@
   "name": "Muse Ember (Xhigh)",
   "creator": "Meta",
   "reasoning": true,
-  "index": 34.11,
+  "index": 34.165,
   "estimated": false,
   "context": 1048576,
   "released": "2026-11-09",
   "price_in": 0.1,
   "price_out": 0.5,
-  "tps": null
+  "tps": 327.3
  },
  {
   "slug": "muse-wonder",
@@ -1125,13 +1223,13 @@
   "name": "Muse Wonder (Max)",
   "creator": "Meta",
   "reasoning": true,
-  "index": 43.57,
+  "index": 43.726,
   "estimated": false,
   "context": 1048576,
   "released": "2026-10-12",
   "price_in": 4,
   "price_out": 20,
-  "tps": null
+  "tps": 92.3
  },
  {
   "slug": "muse-wonder-full",
@@ -1139,7 +1237,7 @@
   "name": "Muse Wonder Full (Max)",
   "creator": "Meta",
   "reasoning": true,
-  "index": 50.08,
+  "index": 49.926,
   "estimated": false,
   "context": 1000000,
   "released": "2026-10-12",
@@ -1153,13 +1251,13 @@
   "name": "Muse Wonder (High)",
   "creator": "Meta",
   "reasoning": true,
-  "index": 40.53,
+  "index": 40.527,
   "estimated": false,
   "context": 1048576,
   "released": "2026-10-12",
   "price_in": 4,
   "price_out": 20,
-  "tps": null
+  "tps": 89.9
  },
  {
   "slug": "nova-2-0-lite",
@@ -1173,7 +1271,7 @@
   "released": "2025-10-29",
   "price_in": 0.3,
   "price_out": 2.5,
-  "tps": null
+  "tps": 114.3
  },
  {
   "slug": "nova-2-0-lite-reasoning",
@@ -1187,7 +1285,7 @@
   "released": "2025-10-29",
   "price_in": 0.3,
   "price_out": 2.5,
-  "tps": null
+  "tps": 143.4
  },
  {
   "slug": "nova-2-0-lite-reasoning-low",
@@ -1201,7 +1299,7 @@
   "released": "2025-10-29",
   "price_in": 0.3,
   "price_out": 2.5,
-  "tps": null
+  "tps": 137.0
  },
  {
   "slug": "nova-2-0-lite-reasoning-medium",
@@ -1215,7 +1313,7 @@
   "released": "2025-10-29",
   "price_in": 0.3,
   "price_out": 2.5,
-  "tps": null
+  "tps": 148.2
  },
  {
   "slug": "nova-2-0-omni",
@@ -1227,9 +1325,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-11-26",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.3,
+  "price_out": 2.5,
+  "tps": 182.44
  },
  {
   "slug": "nova-2-0-omni-reasoning-low",
@@ -1241,8 +1339,8 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-11-26",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0.3,
+  "price_out": 2.5,
   "tps": null
  },
  {
@@ -1255,8 +1353,8 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-11-26",
-  "price_in": null,
-  "price_out": null,
+  "price_in": 0.3,
+  "price_out": 2.5,
   "tps": null
  },
  {
@@ -1268,10 +1366,10 @@
   "index": null,
   "estimated": false,
   "context": 256000,
-  "released": null,
+  "released": "2025-11-27",
   "price_in": 1.25,
   "price_out": 10,
-  "tps": null
+  "tps": 105.5
  },
  {
   "slug": "nova-2-0-pro-reasoning-low",
@@ -1282,10 +1380,10 @@
   "index": null,
   "estimated": false,
   "context": 256000,
-  "released": null,
+  "released": "2025-11-27",
   "price_in": 1.25,
   "price_out": 10,
-  "tps": null
+  "tps": 92.8
  },
  {
   "slug": "nova-2-0-pro-reasoning-medium",
@@ -1296,10 +1394,10 @@
   "index": null,
   "estimated": false,
   "context": 256000,
-  "released": null,
+  "released": "2025-11-27",
   "price_in": 1.25,
   "price_out": 10,
-  "tps": null
+  "tps": 98.2
  },
  {
   "slug": "nova-micro",
@@ -1313,7 +1411,7 @@
   "released": "2024-12-03",
   "price_in": 0.035,
   "price_out": 0.14,
-  "tps": null
+  "tps": 222.4
  },
  {
   "slug": "nova-premier",
@@ -1325,9 +1423,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2025-04-30",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 2.5,
+  "price_out": 12.5,
+  "tps": 34.61
  },
  {
   "slug": "o3",
@@ -1341,7 +1439,21 @@
   "released": "2025-04-16",
   "price_in": 2,
   "price_out": 8,
-  "tps": null
+  "tps": 112.5
+ },
+ {
+  "slug": "quasar-1-2-358b",
+  "family": "quasar-1-2-358b",
+  "name": "Quasar 1.2 358B (Max, Based on GLM-5.3)",
+  "creator": "Multiverse Computing",
+  "reasoning": true,
+  "index": 23.079,
+  "estimated": false,
+  "context": 1000000,
+  "released": "2026-10-07",
+  "price_in": 0.11,
+  "price_out": 0.33,
+  "tps": 124.1
  },
  {
   "slug": "quasar-438b",
@@ -1353,9 +1465,9 @@
   "estimated": false,
   "context": 1000000,
   "released": "2026-08-10",
-  "price_in": null,
-  "price_out": null,
-  "tps": null
+  "price_in": 0.11,
+  "price_out": 0.33,
+  "tps": 140.19
  },
  {
   "slug": "qwen3-5-omni-flash",
@@ -1369,7 +1481,7 @@
   "released": "2026-03-30",
   "price_in": 0.1,
   "price_out": 0.8,
-  "tps": null
+  "tps": 25.2
  },
  {
   "slug": "qwen3-5-omni-plus",
@@ -1383,7 +1495,7 @@
   "released": "2026-03-30",
   "price_in": 0.4,
   "price_out": 4.8,
-  "tps": null
+  "tps": 61.8
  },
  {
   "slug": "qwen3-7-plus",
@@ -1397,21 +1509,21 @@
   "released": "2026-06-01",
   "price_in": 0.4,
   "price_out": 1.6,
-  "tps": null
+  "tps": 56.0
  },
  {
-  "slug": "qwen3-8-max",
-  "family": "qwen3-8",
-  "name": "Qwen3.8 Max (0902)",
+  "slug": "qwen4-max",
+  "family": "qwen4",
+  "name": "Qwen4 Max",
   "creator": "Alibaba",
   "reasoning": true,
-  "index": 33.65,
+  "index": 42.79,
   "estimated": false,
   "context": 983616,
-  "released": "2026-08-03",
-  "price_in": 2,
-  "price_out": 6,
-  "tps": null
+  "released": "2026-11-16",
+  "price_in": 1.5,
+  "price_out": 4.5,
+  "tps": 91.8
  },
  {
   "slug": "solar-mini4",
@@ -1425,7 +1537,7 @@
   "released": "2026-09-22",
   "price_in": 0.1,
   "price_out": 0.4,
-  "tps": null
+  "tps": 150.3
  },
  {
   "slug": "solar-pro4",
@@ -1433,26 +1545,26 @@
   "name": "Solar Pro 4",
   "creator": "Upstage",
   "reasoning": true,
-  "index": 14.16,
+  "index": 14.159,
   "estimated": false,
   "context": 512000,
-  "released": null,
+  "released": "2026-08-06",
   "price_in": 0.3,
   "price_out": 1.2,
-  "tps": null
+  "tps": 90.3
  },
  {
-  "slug": "tencent-hy4",
-  "family": "tencent-hy4",
-  "name": "Tencent Hy4",
-  "creator": "Tencent",
+  "slug": "step-5",
+  "family": "step-5",
+  "name": "Step 5",
+  "creator": "StepFun",
   "reasoning": true,
-  "index": 34.56,
+  "index": 40.399,
   "estimated": false,
-  "context": 1048576,
-  "released": null,
-  "price_in": 0.834,
-  "price_out": 2.501,
-  "tps": null
+  "context": 1000000,
+  "released": "2026-11-30",
+  "price_in": 1,
+  "price_out": 2.7,
+  "tps": 113.8
  }
 ]

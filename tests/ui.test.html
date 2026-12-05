@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>ui tests</title>
 <pre id="out">running…</pre>
-<iframe id="f" src="../index.html?state=%7B%22set%22:%7B%22mode%22:%22all%22%7D%7D" style="width:1300px;height:2400px;border:0"></iframe>
+<iframe id="f" src="../weights.html?state=%7B%22set%22:%7B%22mode%22:%22all%22%7D%7D" style="width:1300px;height:2400px;border:0"></iframe>
 <script>
 const out = []; let fail = 0;
 const ok = (n, c, x = '') => { out.push((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  ' + x)); if (!c) fail++; };
@@ -148,7 +148,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const firstTotals = [...d.querySelectorAll('#table tbody tr td:nth-child(4)')].slice(0, 2).map(x => x.textContent);
   ok('table sorts by total', d.querySelector('#table th[data-k="total"]').getAttribute('aria-sort') === 'descending', firstTotals.join());
   // Index v2: projected points are opt-in, drawn faint and dashed, able to move the frontier line (faint segments) but never recommended
-  const load2 = async st => { const g = document.createElement('iframe'); g.style.cssText = 'width:1300px;height:2400px;border:0'; g.src = '../index.html?state=' + encodeURIComponent(JSON.stringify({ idx: 'v2', set: { mode: 'all' }, ...st })); document.body.appendChild(g); await new Promise(r => g.addEventListener('load', r)); await sleep(800); return g.contentDocument; };
+  const load2 = async st => { const g = document.createElement('iframe'); g.style.cssText = 'width:1300px;height:2400px;border:0'; g.src = '../weights.html?state=' + encodeURIComponent(JSON.stringify({ idx: 'v2', set: { mode: 'all' }, ...st })); document.body.appendChild(g); await new Promise(r => g.addEventListener('load', r)); await sleep(800); return g.contentDocument; };
   const v2 = await load2({}), v2p = await load2({ proj: true });
   const projPts = x => x.querySelectorAll('#main .pt circle[stroke-dasharray="2 2"]').length;
   ok('v2 without the projection toggle shows only scored models', projPts(v2) === 0 && /^\d+ of \d+ open models/.test(v2.querySelector('#setcount').textContent) && v2.querySelector('#projBtn').getAttribute('aria-pressed') === 'false', v2.querySelector('#setcount').textContent);

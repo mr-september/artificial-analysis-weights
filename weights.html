@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open-weights LLMs: intelligence vs size, and what you can run locally</title>
+<meta name="description" content="Artificial Analysis Intelligence Index plotted against parameter count for open-weights LLMs, plus a guide to what runs locally on your GPU, RAM or unified memory. Unofficial; data from Artificial Analysis and Hugging Face.">
+<link rel="canonical" href="https://mr-september.github.io/artificial-analysis-weights/">
+<!-- fork: this page moved from index.html to weights.html; index.html is the all-labs dashboard -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Open-weights LLMs: intelligence vs size, and what you can run locally">
+<meta property="og:description" content="Artificial Analysis Intelligence Index plotted against parameter count for open-weights LLMs, plus a guide to what runs locally on your GPU, RAM or unified memory. Unofficial; data from Artificial Analysis and Hugging Face.">
+<meta property="og:url" content="https://mr-september.github.io/artificial-analysis-weights/">
+<meta property="og:image" content="https://mr-september.github.io/artificial-analysis-weights/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238040fb'/%3E%3Ccircle cx='11' cy='20' r='4' fill='%23fff'/%3E%3Ccircle cx='21' cy='11' r='4' fill='%23ff7a33'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('theme');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="#top" aria-label="Back to top" title="Back to top"><i></i><span>AI Index Hub</span></a>
+  <nav class="sections" aria-label="Sections">
+    <a href="#chart">Chart</a>
+    <a href="#models">Table</a>
+    <a href="#notes">Notes</a>
+    <a href="./">Dashboard</a>
+    <a href="indexes.html">All indexes</a>
+  </nav>
+  <nav>
+    <a class="gh" href="https://github.com/mr-september/artificial-analysis-weights" target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+    <div class="support">
+      <button class="heart" id="supportBtn" aria-label="Support this project" title="Support this project" aria-expanded="false" aria-controls="supportMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.4 4.8 6.6 4.8c2 0 3.5 1.1 5.4 3.3 1.9-2.2 3.4-3.3 5.4-3.3 3.2 0 5.1 3.2 3.9 6.5-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button>
+      <div class="popover supportmenu" id="supportMenu" hidden>
+        <div class="t">Support this project</div>
+        <a href="https://ko-fi.com/Q5Q11I49GI" target="_blank" rel="noopener noreferrer">Ko-fi</a>
+        <a href="https://liberapay.com/mr-september/donate" target="_blank" rel="noopener noreferrer">Liberapay</a>
+        <a href="https://www.paypal.com/donate/?hosted_button_id=WFXL2T42BBCRN" target="_blank" rel="noopener noreferrer">PayPal</a>
+        <a href="https://nowpayments.io/donation?api_key=5b5fabd5-2c33-4525-99a3-bf27f587780c" target="_blank" rel="noopener noreferrer">Crypto</a>
+      </div>
+    </div>
+    <button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+    <a class="cta" href="#run">What should I run? ↓</a>
+  </nav>
+</div></div>
+
+<main class="wrap" id="top">
+  <section class="hero">
+    <h1>Open-weights: intelligence vs size</h1>
+    <p>Artificial Analysis Intelligence scores against model size, plus what runs on your hardware.</p>
+  </section>
+
+  <section class="card" id="chart">
+    <header>
+      <h2>Intelligence vs parameters</h2>
+      <span class="count" id="setcount"></span>
+    </header>
+    <div class="controls">
+      <div class="setbar" id="setbar" role="group" aria-label="Which models to show">
+        <span class="lbl">Models</span>
+        <div class="seg" id="setmode"></div>
+        <label class="tog" id="monthsWrap">last <input type="range" id="months" min="1" max="24" step="1"> <b id="monthsOut"></b></label>
+        <button class="chip" id="pickBtn" aria-expanded="false" aria-controls="pickPanel">Choose models…</button>
+        <div class="popover pickpanel" id="pickPanel" hidden></div>
+      </div>
+      <div class="tools">
+        <div class="seg" id="idxver" role="group" aria-label="Intelligence Index version"></div>
+        <button class="chip" id="projBtn" aria-pressed="false" hidden title="Add estimated scores for models Artificial Analysis has not scored on Index v2, projected from their v1 score">Estimate unscored</button>
+        <div class="seg" id="xmode" role="group" aria-label="X axis"></div>
+        <div class="seg" id="xscale" role="group" aria-label="X scale"></div>
+        <div class="propbox" id="propbox"></div>
+      </div>
+    </div>
+    <div class="chart" id="main"></div>
+    <div class="legend" id="mainLegend"></div>
+  </section>
+
+  <section class="card" id="run">
+    <header><h2>What should I run?</h2></header>
+    <div class="hwbox" id="hwbox"></div>
+    <div class="chart" id="quad"></div>
+    <div class="legend" id="quadLegend"></div>
+    <h3>Top picks for this hardware</h3>
+    <div class="picks" id="picks"></div>
+  </section>
+
+  <section class="card" id="models">
+    <header>
+      <h2>All models in this view</h2>
+      <div class="tools"><input type="search" id="q" placeholder="Filter by name or lab" aria-label="Filter models by name or lab"></div>
+    </header>
+    <div class="tablewrap"><table id="table"></table></div>
+  </section>
+
+  <section class="card prose" id="notes">
+    <h2>Notes</h2>
+    <ul>
+      <li><b>Sizes.</b> Total parameters set memory, active parameters (MoE) set speed, and lookup parameters (n-gram or per-layer embedding tables) take memory but almost no bandwidth, so they can sit on SSD. The frontier ignores lookup tables, and frontier models are always shown.</li>
+      <li><b>Fit.</b> Weights fill VRAM, then RAM, then SSD if allowed. A model counts as runnable if a bandwidth roofline gives it a few tokens per second. Hardware figures are rough; see <code>assets/hardware.js</code>.</li>
+      <li><b>Precision.</b> 4-bit means NVFP4 on RTX 5000 / Blackwell and Q4_K_M elsewhere. AA scored hosted endpoints, so quantized local copies will score lower. All sizes are estimates, real files may vary by ±10%.</li>
+      <li><b>Quadrant.</b> Horizontal: coding and agentic percentile minus knowledge and instruction-following percentile (AA has no creative-writing eval). Vertical: speed, approximated by fewer active parameters. Dot size is the Intelligence Index, and a ring marks models that nothing beats on both speed and intelligence.</li>
+      <li><b>Closed models.</b> Sizes are not published, so they appear only as dashed score lines.</li>
+      <li><b>Data.</b> Scores, dates and parameter counts come from Artificial Analysis; exact sizes from Hugging Face. Lookup sizes and the Featured list are hand-curated in <code>data/</code>.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Data: <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, <a href="https://huggingface.co/">Hugging Face</a>. This project is independent and not affiliated with or endorsed by either. <span id="updated"></span></p>
+    <p>Free and open source, by <a href="https://github.com/mr-september">mr-september</a>. If it saved you time you can support it: <a href="https://ko-fi.com/Q5Q11I49GI" target="_blank" rel="noopener noreferrer">Ko-fi</a> · <a href="https://liberapay.com/mr-september/donate" target="_blank" rel="noopener noreferrer">Liberapay</a> · <a href="https://www.paypal.com/donate/?hosted_button_id=WFXL2T42BBCRN" target="_blank" rel="noopener noreferrer">PayPal</a> · <a href="https://nowpayments.io/donation?api_key=5b5fabd5-2c33-4525-99a3-bf27f587780c" target="_blank" rel="noopener noreferrer">Crypto</a></p>
+  </footer>
+</main>
+
+<script src="assets/core.js"></script>
+<script src="assets/hardware.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/settings.js"></script>
+</body>
+</html>

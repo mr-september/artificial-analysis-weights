@@ -1,0 +1,49 @@
+/* index.html dashboard (AA-style sections). Builds on style.css + indexes.css. */
+.brand span { font-size: 14px; }
+/* two-row header: brand + page links on top, the ten section links centred underneath (they scroll sideways on phones) */
+.bar .wrap { flex-wrap: wrap; height: auto; column-gap: 12px; row-gap: 0; padding-top: 6px; }
+.bar .wrap > .brand, .bar .wrap > nav:last-of-type { height: 44px; }
+.bar nav.sections { order: 3; flex: 1 0 100%; height: 38px; display: flex; border-top: 1px solid var(--border); }
+.bar .sections a { font-size: 13px; padding: 6px 10px; }
+.bar .brand span { display: inline !important; }
+.sect { margin: 34px 0 12px; font: 500 30px/1.15 var(--serif); letter-spacing: -.015em; scroll-margin-top: 140px; }
+.card > header h2 { font-size: 20px; }
+.cs { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.ct { margin: 0; font-size: 15px; font-weight: 600; }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+.trio .cs { margin-bottom: 4px; }
+.empty.sm { padding: 26px 8px; font-size: 13px; }
+.note.cnt { flex: none; align-self: center; margin-right: 4px; }
+.chart .mlab.hl, .chart .val { font-weight: 500; }
+.chart .mlab.hl { fill: var(--brand); }
+.chart .bar.hl { stroke: var(--brand); stroke-width: 2; }
+.chart .qline { stroke: var(--fg); stroke-opacity: .18; stroke-dasharray: 3 3; }
+.chart .qlab { font-size: 11px; fill: var(--good); font-weight: 500; }
+.chart .pareto { fill: none; stroke: var(--fg); stroke-opacity: .45; stroke-width: 1.4; stroke-dasharray: 5 4; }
+.btip b.in { display: inline; font-size: 12px; }
+.captable td, .captable th { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; font-size: 13px; }
+.captable td.l, .captable th.l { text-align: left; }
+.captable td span { color: var(--muted); font-size: 12px; }
+.captable td.name i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+.captable td.na { color: var(--muted); }
+details.more { margin-top: 16px; }
+details.more summary { cursor: pointer; font-weight: 500; font-size: 14px; margin-bottom: 12px; }
+.tools .tog { font-size: 12.5px; color: var(--muted); }
+.chart text.na { font-size: 9.5px; fill: var(--muted); font-style: italic; }
+.chart .mlab.na { fill: var(--muted); opacity: .7; }
+.note.nafoot { margin: 2px 0 0; font-size: 11.5px; }
+.chart .endlab { font-size: 11.5px; font-weight: 500; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+.chart .ser { transition: opacity .12s; cursor: pointer; }
+.chart.focus .ser:not(.on) { opacity: .12; }
+.chart.focus .ser.on path:first-child { stroke-width: 3.5; }
+.legend.serleg span { cursor: pointer; padding: 1px 4px; border-radius: 4px; }
+.chart.focus .legend.serleg span:not(.on) { opacity: .35; }
+.legend.serleg span.on { background: var(--soft); }
+.chart .legend.serleg svg { display: inline-block; width: 22px; height: 8px; flex: none; }
+.chart .legend.serleg span { white-space: nowrap; }
+.grid-hidden { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.grid-hidden button { font: inherit; font-size: 12px; border: 0; background: none; color: var(--brand); cursor: pointer; padding: 0; text-decoration: underline; }
+@media (max-width: 640px) {
+  .bar nav:last-of-type a { padding: 7px 6px; font-size: 12.5px; }
+}
+@media (max-width: 720px) { .bar nav.sections { justify-content: flex-start; } }

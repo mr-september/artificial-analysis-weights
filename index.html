@@ -3,117 +3,180 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open-weights LLMs: intelligence vs size, and what you can run locally</title>
-<meta name="description" content="Artificial Analysis Intelligence Index plotted against parameter count for open-weights LLMs, plus a guide to what runs locally on your GPU, RAM or unified memory. Unofficial; data from Artificial Analysis and Hugging Face.">
-<link rel="canonical" href="https://mr-september.github.io/artificial-analysis-weights/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Open-weights LLMs: intelligence vs size, and what you can run locally">
-<meta property="og:description" content="Artificial Analysis Intelligence Index plotted against parameter count for open-weights LLMs, plus a guide to what runs locally on your GPU, RAM or unified memory. Unofficial; data from Artificial Analysis and Hugging Face.">
-<meta property="og:url" content="https://mr-september.github.io/artificial-analysis-weights/">
-<meta property="og:image" content="https://mr-september.github.io/artificial-analysis-weights/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238040fb'/%3E%3Ccircle cx='11' cy='20' r='4' fill='%23fff'/%3E%3Ccircle cx='21' cy='11' r='4' fill='%23ff7a33'/%3E%3C/svg%3E">
+<title>AI Index Hub</title>
+<meta name="description" content="Artificial Analysis indexes and benchmarks for the latest models from every major lab: intelligence, cost and time per task, coding agents, safety, cyber, decision, capabilities, benchmarks and personality. Unofficial.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238040fb'/%3E%3Crect x='7' y='16' width='4' height='9' fill='%23fff'/%3E%3Crect x='14' y='9' width='4' height='16' fill='%23ff7a33'/%3E%3Crect x='21' y='12' width='4' height='13' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/indexes.css">
+<link rel="stylesheet" href="assets/dashboard.css">
 <script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('theme');if(!t&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <div class="bar"><div class="wrap">
-  <a class="brand" href="#top" aria-label="Back to top" title="Back to top"><i></i></a>
+  <a class="brand" href="./" title="Dashboard"><i></i><span>AI Index Hub</span></a>
   <nav class="sections" aria-label="Sections">
-    <a href="#chart">Chart</a>
-    <a href="#models">Table</a>
-    <a href="#notes">Notes</a>
+    <a href="#intelligence">Intelligence</a>
+    <a href="#agents">Coding Agents</a>
+    <a href="#safety">Safety</a>
+    <a href="#cyber">Cyber</a>
+    <a href="#decision">Decision</a>
+    <a href="#capabilities">Capabilities</a>
+    <a href="#timemachine">Time machine</a>
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="#personality">Personality</a>
+    <a href="#speed">Speed &amp; Price</a>
   </nav>
   <nav>
-    <a class="gh" href="https://github.com/mr-september/artificial-analysis-weights" target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
-    <div class="support">
-      <button class="heart" id="supportBtn" aria-label="Support this project" title="Support this project" aria-expanded="false" aria-controls="supportMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.4 4.8 6.6 4.8c2 0 3.5 1.1 5.4 3.3 1.9-2.2 3.4-3.3 5.4-3.3 3.2 0 5.1 3.2 3.9 6.5-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button>
-      <div class="popover supportmenu" id="supportMenu" hidden>
-        <div class="t">Support this project</div>
-        <a href="https://ko-fi.com/Q5Q11I49GI" target="_blank" rel="noopener noreferrer">Ko-fi</a>
-        <a href="https://liberapay.com/mr-september/donate" target="_blank" rel="noopener noreferrer">Liberapay</a>
-        <a href="https://www.paypal.com/donate/?hosted_button_id=WFXL2T42BBCRN" target="_blank" rel="noopener noreferrer">PayPal</a>
-        <a href="https://nowpayments.io/donation?api_key=5b5fabd5-2c33-4525-99a3-bf27f587780c" target="_blank" rel="noopener noreferrer">Crypto</a>
-      </div>
-    </div>
+    <a href="weights.html">Open weights</a>
+    <a href="indexes.html">All indexes</a>
     <button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
-    <a class="cta" href="#run">What should I run? ↓</a>
   </nav>
 </div></div>
 
 <main class="wrap" id="top">
   <section class="hero">
-    <h1>Open-weights: intelligence vs size</h1>
-    <p>Artificial Analysis Intelligence scores against model size, plus what runs on your hardware.</p>
+    <h1>Language models</h1>
+    <p>Independent evaluations from Artificial Analysis for the models you select. Defaults to the latest models from Anthropic, OpenAI, Google, Alibaba (Qwen), Kimi, Z AI (GLM) and DeepSeek.</p>
+    <p class="note" id="updated"></p>
   </section>
 
-  <section class="card" id="chart">
-    <header>
-      <h2>Intelligence vs parameters</h2>
-      <span class="count" id="setcount"></span>
-    </header>
+  <section class="card sticky-pick" id="picker">
     <div class="controls">
-      <div class="setbar" id="setbar" role="group" aria-label="Which models to show">
+      <div class="setbar">
         <span class="lbl">Models</span>
-        <div class="seg" id="setmode"></div>
-        <label class="tog" id="monthsWrap">last <input type="range" id="months" min="1" max="24" step="1"> <b id="monthsOut"></b></label>
-        <button class="chip" id="pickBtn" aria-expanded="false" aria-controls="pickPanel">Choose models…</button>
-        <div class="popover pickpanel" id="pickPanel" hidden></div>
-      </div>
-      <div class="tools">
-        <div class="seg" id="idxver" role="group" aria-label="Intelligence Index version"></div>
-        <button class="chip" id="projBtn" aria-pressed="false" hidden title="Add estimated scores for models Artificial Analysis has not scored on Index v2, projected from their v1 score">Estimate unscored</button>
-        <div class="seg" id="xmode" role="group" aria-label="X axis"></div>
-        <div class="seg" id="xscale" role="group" aria-label="X scale"></div>
-        <div class="propbox" id="propbox"></div>
+        <div class="seg" id="presets"></div>
+        <button class="chip" id="pickBtn" aria-expanded="false">+ Add / remove models</button>
+        <button class="chip" id="shareBtn">Copy link</button>
+        <div class="popover pickpanel ipick" id="pickPanel" hidden></div>
       </div>
     </div>
-    <div class="chart" id="main"></div>
-    <div class="legend" id="mainLegend"></div>
+    <div class="selchips" id="selchips"></div>
   </section>
 
-  <section class="card" id="run">
-    <header><h2>What should I run?</h2></header>
-    <div class="hwbox" id="hwbox"></div>
-    <div class="chart" id="quad"></div>
-    <div class="legend" id="quadLegend"></div>
-    <h3>Top picks for this hardware</h3>
-    <div class="picks" id="picks"></div>
+  <section class="card">
+    <div class="trio">
+      <div><h3 class="ct">Intelligence</h3><p class="cs">Artificial Analysis Intelligence Index</p><div class="chart" id="hIntel"></div></div>
+      <div><h3 class="ct">Time per task</h3><p class="cs">Average time per Intelligence Index task (lower is better)</p><div class="chart" id="hTime"></div></div>
+      <div><h3 class="ct">Cost per task</h3><p class="cs">USD per Intelligence Index task (lower is better)</p><div class="chart" id="hCost"></div></div>
+    </div>
   </section>
 
-  <section class="card" id="models">
-    <header>
-      <h2>All models in this view</h2>
-      <div class="tools"><input type="search" id="q" placeholder="Filter by name or lab" aria-label="Filter models by name or lab"></div>
-    </header>
-    <div class="tablewrap"><table id="table"></table></div>
+  <h2 class="sect" id="intelligence">Intelligence</h2>
+  <section class="card">
+    <header><div><h2>Artificial Analysis Intelligence Index</h2><p class="cs">Composite of AA's current evaluation suite: agentic work, coding, knowledge, reasoning, long context and multimodal.</p></div></header>
+    <div class="chart" id="cIntel"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Artificial Analysis Progress Index</h2><p class="cs">Long-run capability score that stays comparable across AA's index versions, so it covers old models too (e.g. GPT-3.5 Turbo, Llama 2) next to current ones.</p></div></header>
+    <div class="chart" id="cProg"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Epoch Capabilities Index</h2><p class="cs">Epoch AI's index fitted across dozens of benchmarks; comparable across eras from 2023 on (source: Epoch AI, CC BY).</p></div></header>
+    <div class="chart" id="cEci"></div>
+  </section>
+  <section class="card" id="timemachine">
+    <header><div><h2>AA time machine</h2><p class="cs" id="tmSub"></p></div><div class="tools"><div class="seg" id="tmIdx"></div><label class="tog">Month <select id="tmDate"></select></label></div></header>
+    <div class="chart" id="cTime"></div>
+    <h3>Over time, as published each month</h3>
+    <div class="chart" id="cTimeLine"></div>
+  </section>
+  <section class="card">
+    <header><div><h2 id="ctTitle">Cost to run the Intelligence Index</h2><p class="cs" id="ctSub"></p></div><div class="seg" id="ctTabs"></div></header>
+    <div class="chart" id="cCostTask"></div>
+  </section>
+  <section class="card">
+    <header><div><h2 id="scTitle">Intelligence vs. cost per task</h2><p class="cs" id="scSub"></p></div><div class="tools"><div class="seg" id="scY"></div><div class="seg" id="scTabs"></div></div></header>
+    <div class="chart" id="cScatter"></div>
+    <div class="legend" id="scLegend"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Artificial Analysis Progress Index over time</h2><p class="cs">Best Progress Index reached by each lab of the selected models (step lines), on a scale that stays comparable across index versions.</p></div><div class="seg" id="prTabs"></div></header>
+    <div class="chart" id="cProgress"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Other headline indexes</h2><p class="cs">Omniscience (knowledge reliability: correct minus hallucinated, −100 to 100) and Openness (weights, licence and transparency).</p></div><div class="seg" id="ohTabs"></div></header>
+    <div class="chart" id="cOther"></div>
   </section>
 
-  <section class="card prose" id="notes">
-    <h2>Notes</h2>
-    <ul>
-      <li><b>Sizes.</b> Total parameters set memory, active parameters (MoE) set speed, and lookup parameters (n-gram or per-layer embedding tables) take memory but almost no bandwidth, so they can sit on SSD. The frontier ignores lookup tables, and frontier models are always shown.</li>
-      <li><b>Fit.</b> Weights fill VRAM, then RAM, then SSD if allowed. A model counts as runnable if a bandwidth roofline gives it a few tokens per second. Hardware figures are rough; see <code>assets/hardware.js</code>.</li>
-      <li><b>Precision.</b> 4-bit means NVFP4 on RTX 5000 / Blackwell and Q4_K_M elsewhere. AA scored hosted endpoints, so quantized local copies will score lower. All sizes are estimates, real files may vary by ±10%.</li>
-      <li><b>Quadrant.</b> Horizontal: coding and agentic percentile minus knowledge and instruction-following percentile (AA has no creative-writing eval). Vertical: speed, approximated by fewer active parameters. Dot size is the Intelligence Index, and a ring marks models that nothing beats on both speed and intelligence.</li>
-      <li><b>Closed models.</b> Sizes are not published, so they appear only as dashed score lines.</li>
-      <li><b>Data.</b> Scores, dates and parameter counts come from Artificial Analysis; exact sizes from Hugging Face. Lookup sizes and the Featured list are hand-curated in <code>data/</code>.</li>
-    </ul>
+  <h2 class="sect" id="agents">Coding Agents</h2>
+  <section class="card">
+    <header><div><h2 id="caTitle">Artificial Analysis Coding Agent Index</h2><p class="cs" id="caSub"></p></div><div class="tools"><div class="seg" id="caTabs"></div><label class="tog"><input type="checkbox" id="caAll"> all evaluated</label></div></header>
+    <div class="chart" id="cAgents"></div>
+  </section>
+
+  <h2 class="sect" id="safety">Safety Index</h2>
+  <section class="card">
+    <header><div><h2 id="sfTitle">Artificial Analysis Safety Index</h2><p class="cs">Refuses harmful requests while still complying with benign ones.</p></div><div class="tools"><div class="seg" id="sfTabs"></div><label class="tog"><input type="checkbox" id="sfAll"> all evaluated</label></div></header>
+    <div class="chart" id="cSafety"></div>
+  </section>
+
+  <h2 class="sect" id="cyber">Cyber Index</h2>
+  <section class="card">
+    <header><div><h2 id="cyTitle">Artificial Analysis Cyber Index</h2><p class="cs" id="cySub">Offensive and defensive cybersecurity capability (CWE-Bench-AA, DeepsecBench-AA, CyberGym E2E).</p></div><div class="tools"><div class="seg" id="cyTabs"></div><label class="tog"><input type="checkbox" id="cyAll"> all evaluated</label></div></header>
+    <div class="chart" id="cCyber"></div>
+  </section>
+
+  <h2 class="sect" id="decision">Decision Index</h2>
+  <section class="card">
+    <header><div><h2 id="deTitle">Artificial Analysis Decision Index</h2><p class="cs">Calibrated decisions: when to answer, abstain, ask or call a tool. Mostly specialised decision models; general LLMs are shown when AA scored them.</p></div><div class="tools"><div class="seg" id="deTabs"></div><label class="tog"><input type="checkbox" id="deAll"> all evaluated</label></div></header>
+    <div class="chart" id="cDecision"></div>
+  </section>
+
+  <h2 class="sect" id="capabilities">Capability indexes</h2>
+  <section class="card">
+    <header><div><h2>Capability index comparison</h2><p class="cs">Score and rank among all current models AA scored, per domain. Darker cells rank higher.</p></div><div class="seg" id="cpTabs"></div></header>
+    <div id="cCaps"></div>
+  </section>
+
+  <h2 class="sect" id="benchmarks">Benchmarks</h2>
+  <section class="card">
+    <p class="cs">One chart per evaluation, selected models only. Click a title to open it full width.</p>
+    <div class="grid" id="gBench"></div>
+    <details class="more"><summary id="moreBenchSum">More benchmarks</summary><div class="grid" id="gBenchMore"></div></details>
+  </section>
+  <section class="card">
+    <header><div><h2>Classic benchmarks</h2><p class="cs">MMLU, MMLU-Pro, GPQA, HumanEval, MATH-500, AIME, LiveCodeBench, Chatbot Arena Elo… as Artificial Analysis published them in 2024–2025 (recovered from Wayback Machine copies) and still publishes where available.</p></div></header>
+    <div class="grid" id="gClassic"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Epoch AI benchmarks</h2><p class="cs">Independent runs and curated results from Epoch AI's benchmarking hub (CC BY), back to GPT-2: MMLU, GSM8K, HellaSwag, BBH, FrontierMath, ARC-AGI, METR time horizons and more.</p></div></header>
+    <div class="grid" id="gEpoch"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Open LLM Leaderboard (Hugging Face)</h2><p class="cs">Open-weights models only: IFEval, BBH, MATH Lvl 5, GPQA, MuSR and MMLU-Pro, normalised scores as shown on the leaderboard (frozen in 2025).</p></div></header>
+    <div class="grid" id="gOpen"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>Community leaderboards: LMArena and Aider</h2><p class="cs">LMArena human-preference Elo (text, webdev, vision, search, document; latest official leaderboard) and the Aider polyglot coding benchmark (225 Exercism tasks, pass rate after two tries). Each score is attached to the effort level and dated version it measured.</p></div></header>
+    <div class="grid" id="gArena"></div>
+  </section>
+  <section class="card">
+    <header><div><h2>LiveBench</h2><p class="cs">LiveBench 2.0 (latest release; questions refreshed every release to avoid contamination): overall score with the site's own weighting, and each category. "Original suite" is the last release of the first LiveBench, for older models.</p></div></header>
+    <div class="grid" id="gLive"></div>
+  </section>
+
+  <h2 class="sect" id="personality">Personality</h2>
+  <section class="card">
+    <p class="cs">AA-PersonalityBench index scores (0–100). For Slop, lower is better.</p>
+    <div class="grid" id="gPers"></div>
+  </section>
+
+  <h2 class="sect" id="speed">Speed &amp; Price</h2>
+  <section class="card">
+    <div class="grid" id="gSpeed"></div>
   </section>
 
   <footer>
-    <p>Data: <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, <a href="https://huggingface.co/">Hugging Face</a>. This project is independent and not affiliated with or endorsed by either. <span id="updated"></span></p>
-    <p>Free and open source, by <a href="https://github.com/mr-september">mr-september</a>. If it saved you time you can support it: <a href="https://ko-fi.com/Q5Q11I49GI" target="_blank" rel="noopener noreferrer">Ko-fi</a> · <a href="https://liberapay.com/mr-september/donate" target="_blank" rel="noopener noreferrer">Liberapay</a> · <a href="https://www.paypal.com/donate/?hosted_button_id=WFXL2T42BBCRN" target="_blank" rel="noopener noreferrer">PayPal</a> · <a href="https://nowpayments.io/donation?api_key=5b5fabd5-2c33-4525-99a3-bf27f587780c" target="_blank" rel="noopener noreferrer">Crypto</a></p>
+    <p>Data: <a href="https://artificialanalysis.ai/" target="_blank" rel="noopener">Artificial Analysis</a> (live site and its <a href="https://web.archive.org/web/*/artificialanalysis.ai/leaderboards/models" target="_blank" rel="noopener">Wayback Machine copies</a>), <a href="https://epoch.ai/benchmarks" target="_blank" rel="noopener">Epoch AI, 'Capabilities &amp; benchmarking'</a> (CC BY 4.0) and the <a href="https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard" target="_blank" rel="noopener">Hugging Face Open LLM Leaderboard</a>, synced daily by this server. Values that a source stopped publishing are kept and marked. Unofficial; not affiliated with or endorsed by Artificial Analysis. Click any bar or point to open the model on artificialanalysis.ai.</p>
+    <p class="footer-links"><a href="weights.html">Open-weights size chart</a> · <a href="indexes.html">All indexes explorer</a></p>
   </footer>
 </main>
-
-<script src="assets/core.js"></script>
-<script src="assets/hardware.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/latest.js"></script>
+<script src="assets/dashboard.js"></script>
+<script src="assets/settings.js"></script>
 </body>
 </html>
