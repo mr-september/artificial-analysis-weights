@@ -70,6 +70,12 @@ FAMILY_BENCH = {
     "enterpriseOpsGym": ("enterprise-ops-gym-aa", False), "gdpval": ("gdpval-aa-normalized", True), "aa3dElo": ("aa-3d-elo", True),
     "code2videoElo": ("code2video-elo", True), "mmluPro": ("mmlu-pro", False), "math500": ("math-500", False), "aime": ("aime-2024", False),
     "humaneval": ("humaneval", False), "mmlu": ("mmlu", False),
+    # fields of the browser dataset
+    "briefcaseElo": ("aa-briefcase", True), "itbenchSre": ("itbench-aa", False), "critptAgentic": ("critpt-agentic", False),
+    "globalMmluLiteScore": ("global-mmlu-lite", False), "fortress": ("safety-fortress", True), "irisSafety": ("safety-iris", True),
+    "cybersecevalFrr": ("safety-cyberseceval-frr", True), "orBenchHard1k": ("safety-or-bench-hard", True), "safetyAdversarial": ("safety-adversarial", True),
+    "cweBench": ("cwe-bench-aa", False), "deepsecBench": ("deepsecbench-aa", False), "cybergymE2e": ("cybergym-e2e-aa", False),
+    "analystAgentPassAt1": ("aa-analyst-agent-pass1", False),
 }
 NOT_BENCH = {"parameters", "inferenceParametersActiveBillions", "contextWindowTokens", "intelligenceIndex", "progressIndex", "omniscience",
              "cacheHitPrice", "cacheHitDiscountPercent", "pricePer1k1mpImages", "canonicalIntelligenceIndexTokenCount", "opennessIndex"}
@@ -86,7 +92,10 @@ BENCH_LABELS = {
     "mmmu-pro": "MMMU Pro", "frontiercode": "FrontierCode", "frontiercode-2-0": "FrontierCode 2.0", "frontierphysics": "FrontierPhysics",
     "omniscience-accuracy": "Omniscience accuracy", "omniscience-non-hallucination": "Omniscience non-hallucination",
     "gdpval-aa-normalized": "GDPval-AA (Elo)", "omniscience-hallucination-rate": "Omniscience hallucination rate", "aa-3d-elo": "AA-3D (Elo)", "code2video-elo": "Code2Video (Elo)", "mmlu-pro": "MMLU-Pro", "math-500": "MATH-500", "aime-2024": "AIME 2024", "humaneval": "HumanEval", "mmlu": "MMLU",
-    "mt-bench": "MT-Bench (0-10)", "chatbot-arena-elo": "Chatbot Arena Elo", "mgsm": "MGSM (multilingual math)", "drop": "DROP",
+    "mt-bench": "MT-Bench (0-10)", "critpt-agentic": "CritPt (agentic)", "global-mmlu-lite": "Global-MMLU Lite",
+    "safety-fortress": "FORTRESS (safety)", "safety-iris": "IRIS Safety", "safety-cyberseceval-frr": "CyberSecEval FRR (safety)", "safety-or-bench-hard": "OR-Bench Hard (over-refusal)",
+    "safety-adversarial": "Adversarial safety", "cwe-bench-aa": "CWE-Bench-AA (cyber)", "deepsecbench-aa": "DeepsecBench-AA (cyber)", "cybergym-e2e-aa": "CyberGym E2E (cyber)",
+    "aa-analyst-agent-pass1": "AA Analyst Agent pass@1", "chatbot-arena-elo": "Chatbot Arena Elo", "mgsm": "MGSM (multilingual math)", "drop": "DROP",
     "mmlu-aa-2024": "MMLU (AA run, 2024)", "gpqa-aa-2024": "GPQA (AA run, 2024)", "math-aa-2024": "MATH (AA run, 2024)", "humaneval-aa-2024": "HumanEval (AA run, 2024)", "gdp-pdf": "GDP-PDF", "aa-briefcase": "AA-Briefcase (Elo)",
     "automationbench-aa": "AutomationBench", "harvey-lab-aa": "Harvey LAB", "aa-analyst-agent": "AA Analyst Agent",
     "enterprise-ops-gym-aa": "EnterpriseOps-Gym", "healthbench": "HealthBench", "healthbench-professional": "HealthBench Professional",
@@ -260,6 +269,18 @@ def main(argv=None):
 
     rows = leaderboard()
     log(f"leaderboard: {len(rows)} models")
+    # complete datasets, best-effort: the full catalogue as AA's pages load it in a browser, and the official API (needs AA_API_KEY)
+    import subprocess, aa_api
+    here = Path(__file__).resolve().parent
+    try:
+        r = subprocess.run(["node", str(here / "aa_browser.mjs")], capture_output=True, text=True, timeout=600)
+        log((r.stderr.strip().splitlines() or ["aa_browser: no output"])[-1] + ("" if r.returncode == 0 else f" (exit {r.returncode}; keeping the previous copy)"))
+    except Exception as e:  # noqa: BLE001
+        log(f"aa_browser failed ({e}); keeping the previous copy")
+    try:
+        aa_api.main()
+    except Exception as e:  # noqa: BLE001
+        log(f"AA API failed: {e}")
     fams = {}
     for r in rows:
         fams.setdefault(r["release"]["slug"], []).append(r)
@@ -330,7 +351,10 @@ def main(argv=None):
     for fam, c in cache.items():
         for mid, m in c.get("models", {}).items():
             if mid not in detail or m.get("_fam") == fam:
-                detail[mid] = m
+                detail[mid] = dict(m)
+    # the complete datasets: AA's pages as a browser loads them (every model, every evaluation) and the official API
+    import aa_sources
+    aa_sources.overlay(detail, extra, log)
     lb = {r["id"]: r for r in rows}
     v1 = frozen_v1()
     old_by_slug = {m["slug"]: m for m in old.get("models", [])}
@@ -378,7 +402,7 @@ def main(argv=None):
             v = num(d.get(f), 6)
             if v is not None:
                 bench[k] = round(v, 2) if raw else round(100 * v, 2)
-        for f, v in d.items():  # any other benchmark-looking field on older pages (e.g. MMLU-Pro, MATH-500)
+        for f, v in ({} if d.get("_browser") else d).items():  # any other benchmark-looking field on older pages
             if f in FAMILY_BENCH or f in NOT_BENCH or f.startswith(NOT_BENCH_PREFIX) or num(v) is None or not 0 <= v <= 1:
                 continue
             bench[re.sub(r"(?<!^)(?=[A-Z])", "-", f).lower()] = round(100 * v, 2)
@@ -404,7 +428,7 @@ def main(argv=None):
                                                       ("imgOut", "outputModalityImage"), ("audioOut", "outputModalitySpeech"))} if d else {},
             "price": {"in": num(g("price1mInputTokens")), "out": num(g("price1mOutputTokens")), "blended": num(d.get("price1mBlended0To3To1")),
                       "cache": num(g("cacheHitPrice")), "task": num(r.get("intelligenceIndexCostPerTask")) if num(r.get("intelligenceIndexCostPerTask")) is not None else num((d.get("costTask") or {}).get("total")), "class": r.get("priceClass")},
-            "speed": {"tps": num(r.get("outputSpeed"), 1), "ttft": num(r.get("timeToFirstToken"), 2), "ttfa": num(r.get("timeToFirstAnswerToken"), 2),
+            "speed": {"tps": num(r.get("outputSpeed") if r.get("outputSpeed") is not None else d.get("outputSpeed"), 1), "ttft": num(r.get("timeToFirstToken") if r.get("timeToFirstToken") is not None else d.get("timeToFirstToken"), 2), "ttfa": num(r.get("timeToFirstAnswerToken"), 2),
                       "task": num(g("intelligenceIndexTimePerTask"), 1)},
             "tokens": num((d.get("intelligenceIndexOutputTokensPerTask") or {}).get("output") if isinstance(d.get("intelligenceIndexOutputTokensPerTask"), dict) else d.get("intelligenceIndexOutputTokensPerTask"), 0),
             "tokensTask": {k: num(v, 0) for k, v in d["intelligenceIndexOutputTokensPerTask"].items()} if isinstance(d.get("intelligenceIndexOutputTokensPerTask"), dict) else None,

@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 _site/
 data/cache/
+scripts/browser/node_modules/

@@ -164,7 +164,7 @@
     } else {
       series = [stepSeries('Proprietary', '#2f6fed', ALL.filter(m => !m.open)), stepSeries('Open weights', '#f97316', ALL.filter(m => m.open))];
     }
-    lines($('#cProgress'), series, { yTitle: 'Progress Index', height: 420,
+    lines($('#cProgress'), series, { yTitle: 'Progress Index', height: 420, extend: true,
       marks: sel.filter(m => m.idx.progress != null && m.released).map(m => ({ x: ts(m.released), y: m.idx.progress, label: m.short, color: m.color, sub: m.creator })),
       missing: sel.filter(m => m.idx.progress == null || !m.released).map(m => m.short) });
   }
@@ -245,10 +245,21 @@
   const BENCH_ORDER = ['aa-briefcase', 'omniscience-accuracy', 'omniscience-non-hallucination', 'automationbench-aa', 'terminal-bench-science', 'frontiercode-2-0', 'hle-diamond', 'gdp-pdf', 'terminalbench-4-1', 'critpt-v2-hard', 'aa-analyst-agent', 'harvey-lab-aa', 'enterprise-ops-gym-aa', 'gdpval-aa-normalized', 'aa-3d-elo', 'code2video-elo', 'itbench-aa', 'mlcr-aa', 'mmmu-pro'];
   // benchmarks AA ran in 2024-2025 (recovered from its archived pages): what older models were measured on
   const CLASSIC = ['mmlu-pro', 'gpqa-diamond', 'humanitys-last-exam', 'livecodebench', 'scicode', 'math-500', 'aime-2024', 'aime-2025', 'humaneval', 'mmlu', 'mgsm', 'drop', 'mt-bench', 'chatbot-arena-elo', 'ifbench', 'artificial-analysis-long-context-reasoning', 'tau2-bench', 'terminalbench-hard', 'critpt', 'mmlu-aa-2024', 'gpqa-aa-2024', 'math-aa-2024', 'humaneval-aa-2024'];
+  // a chart is shown when enough of the selected models have the metric (at least 2, or a quarter of the selection);
+  // charts only one or two selected models have are listed below the grid and can be shown on request
+  const showSparse = new Set();
   function miniGrid(el, defs, sel) {
-    const shown = defs.filter(d => sel.some(m => item(m, d.get).v != null));  // counts values borrowed from another version too
+    const cov = d => sel.filter(m => item(m, d.get).v != null).length;  // counts values borrowed from another version too
+    const need = sel.length <= 3 ? 1 : Math.max(2, Math.ceil(sel.length / 4));
+    const withData = defs.map(d => ({ d, n: cov(d) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+    const shown = withData.filter(x => x.n >= need || showSparse.has(el.id)).map(x => x.d);
+    const sparse = withData.filter(x => x.n < need && !showSparse.has(el.id));
     el.innerHTML = shown.map((d, i) => `<div class="mini"><h4 title="${esc(d.desc || '')}">${esc(d.label)}</h4><div class="sub">${esc(d.sub || '')}</div><div class="chart" id="${el.id}_${i}"></div></div>`).join('') || '<p class="empty sm">No data for the selected models.</p>';
     shown.forEach((d, i) => vbar($(`#${el.id}_${i}`), sel.map(m => item(m, d.get, { key: d.key })), { fmt: d.fmt, axisFmt: d.axisFmt, sort: d.asc ? 'asc' : 'desc', compact: true, click: openAA }));
+    if (sparse.length) {
+      el.insertAdjacentHTML('beforeend', `<p class="grid-hidden" style="grid-column:1/-1">${sparse.length} more chart${sparse.length > 1 ? 's' : ''} with data for only one or two of the selected models (${sparse.slice(0, 8).map(x => esc(x.d.label)).join(', ')}${sparse.length > 8 ? '…' : ''}). <button>Show them</button></p>`);
+      el.querySelector('.grid-hidden button').onclick = () => { showSparse.add(el.id); miniGrid(el, defs, sel); };
+    }
     return shown.length;
   }
   function benchmarks(sel) {
@@ -305,7 +316,7 @@
     $('#tmSub').textContent = `${TM_IDX.find(t => t[0] === k)[1]} exactly as artificialanalysis.ai published it in ${d.slice(0, 7)} (Wayback Machine copy). AA revises its indexes, so values from different months are on different scales.`;
     vbar(el, sel.map(m => item(m, valAt(m, d), histOf(m) !== m ? { faint: true, sub: sub(m) + ` · history of ${histOf(m).name} (another version of the same model)` } : {})), { fmt: k === 'arenaElo' ? (v => Math.round(v)) : f1, height: 280, click: openAA, empty: `None of the selected models was listed with this index in ${d.slice(0, 7)}; pick another month.` });
     lines(lineEl, sel.map(m => ({ name: m.short + (histOf(m) !== m ? ' *' : ''), color: m.color, pts: arch.snapshots.map(s => ({ x: Date.parse(s), y: valAt(m, s), label: m.name })).filter(p => p.y != null) })).filter(s => s.pts.length),
-      { yTitle: TM_IDX.find(t => t[0] === k)[1] + ' (as published each month)', height: 340, empty: 'No archived values for the selected models.' });
+      { yTitle: TM_IDX.find(t => t[0] === k)[1] + ' (as published each month)', height: 420, empty: 'No archived values for the selected models.' });
   }
 
   // ------------------------------------------------------------ wiring

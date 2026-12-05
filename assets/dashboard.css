@@ -29,3 +29,19 @@ details.more summary { cursor: pointer; font-weight: 500; font-size: 14px; margi
 .chart text.na { font-size: 9.5px; fill: var(--muted); font-style: italic; }
 .chart .mlab.na { fill: var(--muted); opacity: .7; }
 .note.nafoot { margin: 2px 0 0; font-size: 11.5px; }
+.chart .endlab { font-size: 11.5px; font-weight: 500; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+.chart .ser { transition: opacity .12s; cursor: pointer; }
+.chart.focus .ser:not(.on) { opacity: .12; }
+.chart.focus .ser.on path:first-child { stroke-width: 3.5; }
+.legend.serleg span { cursor: pointer; padding: 1px 4px; border-radius: 4px; }
+.chart.focus .legend.serleg span:not(.on) { opacity: .35; }
+.legend.serleg span.on { background: var(--soft); }
+.chart .legend.serleg svg { display: inline-block; width: 22px; height: 8px; flex: none; }
+.chart .legend.serleg span { white-space: nowrap; }
+.grid-hidden { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.grid-hidden button { font: inherit; font-size: 12px; border: 0; background: none; color: var(--brand); cursor: pointer; padding: 0; text-decoration: underline; }
+@media (max-width: 640px) {
+  .bar nav:last-of-type a { display: none; }   /* Open weights / All indexes stay reachable from the footer */
+  .aaw-set-btn { font-size: 0 !important; padding: 7px 8px !important; }
+  .aaw-set-btn::before { content: '⚙'; font-size: 16px; }
+}

@@ -134,29 +134,62 @@
     bindTips(el, k => pts[+k] && (pts[+k].tip || `<b>${esc(pts[+k].label)}</b>`), k => pts[+k] && opts.click && opts.click(pts[+k]));
   }
 
-  /** Step lines over time. series: [{name, color, pts: [{x, y, label}]}] (x = ms timestamp). */
+  // distinct styles for series that share a lab colour: lighter/darker shades and dash patterns
+  function shade(hex, k) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m || !k) return hex;
+    const n = parseInt(m[1], 16), f = [0, 0.45, -0.35, 0.7, -0.55][k % 5], c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)));
+    return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  const DASH = ['', '6 3', '2 3', '10 3 2 3', '1 2'];
+
+  /** Step lines over time. series: [{name, color, pts: [{x, y, label}]}] (x = ms timestamp).
+   *  opts: yTitle, height, extend (continue each line to the right edge), marks, missing, empty */
   function lines(el, series, opts = {}) {
     series = series.filter(s => s.pts.length);
     if (!series.length) { el.innerHTML = `<p class="empty sm">${esc(opts.empty || 'No data.')}</p>`; return; }
     const marks = (opts.marks || []).filter(m => m.x != null && m.y != null);
     const all = series.flatMap(s => s.pts).concat(marks);
-    const W = Math.max(260, el.clientWidth || 600), H = opts.height || 380, M = { l: 50, r: 120, t: 12, b: 34 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
-    const x0 = Math.min(...all.map(p => p.x)), x1 = opts.xMax || Math.max(...all.map(p => p.x)), y1 = niceMax(Math.max(...all.map(p => p.y)) * 1.03), y0 = 0;
-    const sx = v => M.l + ((v - x0) / (x1 - x0 || 1)) * iw, sy = v => M.t + ih - ((v - y0) / (y1 - y0)) * ih;
+    // styles: same lab colour -> different shade + dash
+    const used = new Map();
+    series.forEach(s => { const c = fix(s.color); const k = used.get(c) || 0; used.set(c, k + 1); s._c = shade(c, k); s._dash = DASH[k % DASH.length]; });
+    const longest = Math.min(30, Math.max(...series.map(s => s.name.length)));
+    const W = Math.max(300, el.clientWidth || 600), H = opts.height || 380;
+    const M = { l: 52, r: Math.min(W * 0.32, longest * 6.3 + 34), t: 14, b: 36 }, iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const x0 = Math.min(...all.map(p => p.x)), x1 = Math.max(...all.map(p => p.x)), y1 = niceMax(Math.max(...all.map(p => p.y)) * 1.04), y0 = Math.min(0, ...all.map(p => p.y));
+    const span = (x1 - x0) || 864e5, sx = v => M.l + ((v - x0) / span) * iw, sy = v => M.t + ih - ((v - y0) / (y1 - y0)) * ih;
     let g = '';
-    for (let yr = new Date(x0).getFullYear(); yr <= new Date(x1).getFullYear() + 1; yr++) { const t = Date.UTC(yr, 0, 1); if (t < x0 || t > x1) continue; g += `<line class="gridline" x1="${sx(t)}" x2="${sx(t)}" y1="${M.t}" y2="${M.t + ih}"/><text x="${sx(t)}" y="${M.t + ih + 16}" text-anchor="middle">${yr}</text>`; }
+    // x ticks: years, or quarters when the range is short
+    const yrs = new Date(x1).getUTCFullYear() - new Date(x0).getUTCFullYear();
+    for (let yr = new Date(x0).getUTCFullYear(); yr <= new Date(x1).getUTCFullYear(); yr++) for (const mo of (yrs <= 2 ? [0, 3, 6, 9] : [0])) {
+      const t = Date.UTC(yr, mo, 1); if (t < x0 || t > x1) continue;
+      g += `<line class="gridline" x1="${sx(t)}" x2="${sx(t)}" y1="${M.t}" y2="${M.t + ih}"/><text x="${sx(t)}" y="${M.t + ih + 16}" text-anchor="middle">${mo ? yr + '-' + String(mo + 1).padStart(2, '0') : yr}</text>`;
+    }
     for (const t of ticks(y0, y1, 6)) g += `<line class="gridline" x1="${M.l}" x2="${M.l + iw}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${M.l - 6}" y="${sy(t) + 4}" text-anchor="end">${short(t)}</text>`;
     g += `<line class="axisline" x1="${M.l}" x2="${M.l + iw}" y1="${M.t + ih}" y2="${M.t + ih}"/><text class="axtitle" transform="translate(13 ${M.t + ih / 2}) rotate(-90)" text-anchor="middle">${esc(opts.yTitle || '')}</text>`;
     const flat = [], ends = [];
     series.forEach((s, si) => {
-      const c = fix(s.color); let d = '', prev = null;
+      let d = '', prev = null;
       for (const p of s.pts) { const px = sx(p.x), py = sy(p.y); d += prev ? `H${px.toFixed(1)}V${py.toFixed(1)}` : `M${px.toFixed(1)} ${py.toFixed(1)}`; prev = p; }
-      d += `H${sx(x1).toFixed(1)}`;
-      g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${s.width || 2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round"/>`;
-      s.pts.forEach((p, i) => { flat.push({ s, p }); g += `<g data-k="${flat.length - 1}"><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="3.4" fill="${c}"/><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="9" fill="transparent"/></g>`; });
-      ends.push({ y: sy(s.pts[s.pts.length - 1].y), name: s.name, c });
+      const last = s.pts[s.pts.length - 1], endX = opts.extend ? M.l + iw : sx(last.x);
+      if (opts.extend) d += `H${endX.toFixed(1)}`;
+      let dots = '';
+      s.pts.forEach(p => { flat.push({ s, p }); dots += `<g data-k="${flat.length - 1}"><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="3" fill="${s._c}"/><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="8" fill="transparent"/></g>`; });
+      g += `<g class="ser" data-s="${si}"><path d="${d}" fill="none" stroke="${s._c}" stroke-width="${s.width || 2.2}" ${s._dash ? `stroke-dasharray="${s._dash}"` : ''} stroke-linejoin="round"/><path d="${d}" fill="none" stroke="transparent" stroke-width="12"/>${dots}</g>`;
+      ends.push({ si, x: endX, y: sy(last.y), name: s.name, c: s._c, dash: s._dash });
     });
-    // selected models as labelled markers on top of the lab lines
+    // end labels in the right margin, spread so they never overlap, each tied to its line end by a leader
+    ends.sort((a, b) => a.y - b.y);
+    const gap = 13, top = M.t + 4, bottom = M.t + ih + 10;
+    const ys = ends.map(e => e.y);
+    for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], i ? ys[i - 1] + gap : top);
+    for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i], i < ys.length - 1 ? ys[i + 1] - gap : bottom);
+    for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], i ? ys[i - 1] + gap : top);  // re-pass after clamping at the bottom
+    const lx = M.l + iw + 14;
+    ends.forEach((e, i) => {
+      const nm = e.name.length > longest ? e.name.slice(0, longest - 1) + '…' : e.name;
+      g += `<g class="ser lab" data-s="${e.si}"><path d="M${e.x.toFixed(1)} ${e.y.toFixed(1)}H${(lx - 8).toFixed(1)}L${(lx - 3).toFixed(1)} ${ys[i].toFixed(1)}" fill="none" stroke="${e.c}" stroke-opacity=".55" stroke-width="1" ${e.dash ? `stroke-dasharray="${e.dash}"` : ''}/><circle cx="${e.x}" cy="${e.y}" r="4" fill="${e.c}" stroke="var(--card)" stroke-width="1.5"/><text class="endlab" x="${lx}" y="${ys[i] + 4}" style="fill:${e.c}">${esc(nm)}</text></g>`;
+    });
+    // markers (progress chart: selected models)
     const boxes = [], hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     for (const mk of marks) {
       flat.push({ s: { name: mk.sub || '' }, p: mk });
@@ -168,11 +201,16 @@
         boxes.push(b); g += `<text class="plabel" x="${px + dx}" y="${py + dy}" text-anchor="${an}">${esc(mk.label)}</text>`; break;
       }
     }
-    if (opts.missing && opts.missing.length) opts.missingNote = `Not plotted, no Progress Index or release date: ${opts.missing.join(', ')}`;
-    ends.sort((a, b) => a.y - b.y); let lastY = -1e9;
-    for (const e of ends) { const y = Math.max(e.y, lastY + 13); lastY = y; g += `<text class="plabel" x="${M.l + iw + 6}" y="${y + 4}" style="fill:${e.c}">${esc(e.name)}</text>`; }
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>` + (opts.missingNote ? `<p class="note">${esc(opts.missingNote)}</p>` : '');
-    bindTips(el, k => { const f = flat[+k]; return f && `<b>${esc(f.p.label)}</b><span>${esc(f.s.name)} · ${new Date(f.p.x).toISOString().slice(0, 10)}</span><br>${esc(opts.yTitle || '')}: <b class="in">${short(f.p.y)}</b>`; });
+    const legend = series.length > 1 ? `<div class="legend serleg">${series.map((s, si) => `<span data-s="${si}"><svg width="22" height="8"><path d="M0 4H22" stroke="${s._c}" stroke-width="2.5" ${s._dash ? `stroke-dasharray="${s._dash}"` : ''}/></svg>${esc(s.name)}</span>`).join('')}</div>` : '';
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>${legend}` + (opts.missing && opts.missing.length ? `<p class="note">Not plotted, no data: ${opts.missing.map(esc).join(', ')}</p>` : '');
+    // hover a line, its label or its legend entry: highlight that series, fade the others
+    const svg = el.querySelector('svg');
+    let pinned = null;
+    const focus = si => { el.classList.toggle('focus', si != null); el.querySelectorAll('[data-s]').forEach(n => n.classList.toggle('on', si != null && n.dataset.s === String(si))); };
+    el.addEventListener('mouseover', e => { const n = e.target.closest('[data-s]'); if (pinned == null) focus(n ? n.dataset.s : null); });
+    el.addEventListener('mouseleave', () => { if (pinned == null) focus(null); });
+    el.addEventListener('click', e => { const n = e.target.closest('[data-s]'); pinned = n && pinned !== n.dataset.s ? n.dataset.s : null; focus(pinned); });
+    bindTips(svg, k => { const f = flat[+k]; return f && `<b>${esc(f.p.label || f.s.name)}</b><span>${esc(f.s.name)} · ${new Date(f.p.x).toISOString().slice(0, 10)}</span><br>${esc(opts.yTitle || '')}: <b class="in">${short(f.p.y)}</b>`; });
   }
 
   window.Charts = { vbar, scatter, lines, esc, fix, short, lum };
