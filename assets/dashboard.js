@@ -269,12 +269,15 @@
     const classic = CLASSIC.filter(k => meta.has(k)).map(k => def(meta.get(k)));
     const epochB = data.benchmarks.filter(b => b.key.startsWith('epoch-')).map(def);
     const openB = data.benchmarks.filter(b => b.key.startsWith('openllm-')).map(def);
+    const community = k => k.startsWith('lmarena-') || k.startsWith('aider-');
+    const arenaB = data.benchmarks.filter(b => community(b.key)).map(def);
     const used = new Set([...BENCH_ORDER, ...CLASSIC]);
-    const rest = data.benchmarks.filter(b => !used.has(b.key) && !b.key.startsWith('epoch-') && !b.key.startsWith('openllm-')).map(def);
+    const rest = data.benchmarks.filter(b => !used.has(b.key) && !b.key.startsWith('epoch-') && !b.key.startsWith('openllm-') && !community(b.key)).map(def);
     miniGrid($('#gBench'), main, sel);
     miniGrid($('#gClassic'), classic, sel);
     miniGrid($('#gEpoch'), epochB, sel);
     miniGrid($('#gOpen'), openB, sel);
+    miniGrid($('#gArena'), arenaB, sel);
     const n = miniGrid($('#gBenchMore'), rest, sel);
     $('#moreBenchSum').textContent = `More Artificial Analysis benchmarks (${n} with data for the selected models)`;
   }

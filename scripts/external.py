@@ -197,4 +197,145 @@ def merge(models, seen_slugs, log):
                         m["bench"][k] = v
                         src[k] = "Open LLM Leaderboard (" + r["repo"] + ")"
         log(f"Open LLM Leaderboard: {matched} repos matched, {added} official models added")
+    labels.update(merge_catalogs(models, log))
     return labels
+
+
+# ---------------------------------------------------------------------------- open catalogs + community leaderboards
+LAB_HINTS = (("claude", "anthropic"), ("gpt", "openai"), ("chatgpt", "openai"), ("o1", "openai"), ("o3", "openai"), ("o4", "openai"),
+             ("gemini", "google"), ("gemma", "google"), ("grok", "xai"), ("llama", "meta"), ("deepseek", "deepseek"), ("qwen", "alibaba"),
+             ("qwq", "alibaba"), ("mistral", "mistral"), ("codestral", "mistral"), ("magistral", "mistral"), ("devstral", "mistral"),
+             ("kimi", "kimi"), ("glm", "zai"), ("command", "cohere"), ("minimax", "minimax"), ("nova", "amazon"), ("phi", "microsoft"))
+
+
+def cat_key(name, strict):
+    """core() of a name written in catalog style too: 'claude-opus-4-6' == 'Claude Opus 4.6', dates and 'experimental' dropped."""
+    n = (name or "").lower().split("/")[-1]
+    n = re.sub(r"\b20\d\d[-_]?\d\d[-_]?\d\d\b", " ", n)
+    n = re.sub(r"[-_ ](0\d|1[0-2])[-_]\d\d\b", " ", n)
+    n = re.sub(r"(?<=\d)[-_](?=\d\b)", ".", n).replace("experimental", "exp")
+    n = re.sub(r"\bit\b", "instruct", n)  # Gemma-3-27B-IT == Gemma 3 27B Instruct
+    return core(n, strict)
+
+
+def lab_of(name):
+    first = re.findall(r"[a-z]+", (name or "").lower().split("/")[-1])
+    w = re.findall(r"[a-z]+\d?", (name or "").lower())
+    for hint, lab in LAB_HINTS:
+        if (first and first[0] == hint) or (w and w[0] == hint):
+            return lab
+    return ""
+
+
+def merge_catalogs(models, log):
+    """Fill missing metadata from models.dev / OpenRouter and add LMArena + Aider scores (data/catalogs.json, catalogs.py)."""
+    p = DATA / "catalogs.json"
+    if not p.exists():
+        return {}
+    cat = json.loads(p.read_text(encoding="utf8"))
+    strict, loose = {}, {}
+    for m in models:
+        o = org_key(m["creator"])
+        for idx, st in ((strict, True), (loose, False)):
+            idx.setdefault((o, cat_key(m["name"], st)), []).append(m)
+
+    def targets(lab, name, released=None, strict_only=False):
+        o = org_key(lab) or lab_of(name)
+        for idx, st in ((strict, True),) if strict_only else ((strict, True), (loose, False)):
+            c = idx.get((o, cat_key(name, st)))
+            if c:
+                # a catalog entry released far from the model is another model with a recycled name
+                return [m for m in c if not (released and m.get("released") and days(released, m["released"]) > 200)]
+        return []
+
+    filled = {}
+
+    def put(m, field, value, label):
+        src = m.setdefault("src", {})
+        if "." in field:
+            grp, k = field.split(".")
+            if (m.get(grp) or {}).get(k) is not None:
+                return
+            m.setdefault(grp, {})[k] = value
+        else:
+            if m.get(field) not in (None, {}, ""):
+                return
+            m[field] = value
+        src[field] = label
+        filled[field] = filled.get(field, 0) + 1
+
+    hit = {"models.dev": 0, "openrouter": 0}
+    for source, label in (("models.dev", "models.dev"), ("openrouter", "OpenRouter")):
+        for r in cat.get(source, []):
+            ts = targets(r["lab"], r["name"], r.get("released"))
+            if not ts:
+                ts = targets(r["lab"], r["id"], r.get("released"))
+            hit[source] += bool(ts)
+            tag = f"{label} ({r['id']})"
+            for m in ts:
+                for f in ("cutoff", "context", "maxOutput"):
+                    if r.get(f):
+                        put(m, f, r[f] if f != "cutoff" else str(r[f])[:10], tag)
+                if r.get("released") and not m.get("released"):
+                    put(m, "released", r["released"][:10], tag)
+                if r.get("modal") and not m.get("modal"):
+                    put(m, "modal", r["modal"], tag)
+                if r.get("hf") and m.get("open") and not m.get("weights"):
+                    put(m, "weights", "https://huggingface.co/" + r["hf"], tag)
+                pr = m.setdefault("price", {})
+                if pr.get("in") is None and pr.get("out") is None and r["price"].get("in") is not None and r["price"].get("out") is not None:
+                    for k in ("in", "out", "cache"):
+                        if r["price"].get(k) is not None:
+                            put(m, "price." + k, r["price"][k], tag)
+                    if pr.get("blended") is None:
+                        put(m, "price.blended", round((3 * pr["in"] + pr["out"]) / 4, 4), tag + ", 3:1 blend")
+    # leaderboards: an arena entry goes to the variant it measured -- same effort level, same dated version, same
+    # thinking/non-thinking mode. Values for the other effort levels are left to the UI's labelled sibling fallback.
+    order = ["minimal", "low", "medium", "high", "xhigh", "max"]
+
+    def effort_of(name):
+        w = re.findall(r"[a-z]+", name.lower())
+        return next((e for e in reversed(order) if e in w), None)
+
+    def entry_date(name):
+        d = re.search(r"\b(20\d\d)-?(\d\d)-?(\d\d)\b", name)
+        return f"{d[1]}-{d[2]}-{d[3]}" if d else None
+
+    def thinking(name):
+        n = name.lower()
+        return False if re.search(r"non[- ]?(reasoning|thinking)|no[- ]thinking", n) else True if re.search(r"thinking|reasoning", n) else None
+
+    scored = {}
+    for source, label in (("lmarena", "LMArena"), ("aider", "Aider polyglot leaderboard")):
+        for r in cat.get(source, []):
+            cands = targets(r.get("lab") or "", r["name"], strict_only=True)  # "GPT-5 Chat" is not GPT-5
+            t = thinking(r["name"])
+            cands = [m for m in cands if t is None or (thinking(m["name"]) == t if thinking(m["name"]) is not None else not (t and m.get("reasoning") is False))]
+            dte = entry_date(r["name"]) or (entry_date(r.get("command") or "") if source == "aider" else None)
+            if dte:
+                cands = [m for m in cands if not m.get("released") or days(dte, m["released"]) <= 60]
+            elif len({(m.get("released") or "")[:7] for m in cands}) > 1 and max(days(a["released"], b["released"]) for a in cands for b in cands
+                                                                               if a.get("released") and b.get("released")) > 60:
+                continue  # undated entry, several dated versions of the model: cannot tell which one was measured
+            eff = effort_of(r["name"])
+            if eff:
+                exact = [m for m in cands if (m.get("effort") or "").lower() == eff]
+                if not exact and cands:
+                    top = max(cands, key=lambda m: order.index(m["effort"].lower()) if (m.get("effort") or "").lower() in order else -1)
+                    exact = [m for m in cands if m.get("effort") == top.get("effort")]
+                cands = exact
+            else:
+                plain = [m for m in cands if not m.get("effort")]
+                cands = plain or cands
+            when = cat.get("lmarenaPublished", {}) if source == "lmarena" else {}
+            for m in cands:
+                for k, v in r["bench"].items():
+                    if m["bench"].get(k) is None or v > m["bench"][k] and (m.get("src") or {}).get(k, "").startswith(label):
+                        m["bench"][k] = v
+                        m.setdefault("src", {})[k] = f"{label} ({r['name']}, {when.get(k) or r.get('date')})"
+                        scored[k] = scored.get(k, 0) + 1
+                if source == "lmarena" and r.get("license") and not m.get("license"):
+                    put(m, "license", r["license"], f"{label} ({r['name']})")
+    log(f"catalogs: models.dev {hit['models.dev']}/{len(cat.get('models.dev', []))} and OpenRouter {hit['openrouter']}/{len(cat.get('openrouter', []))} entries matched; "
+        f"filled {sum(filled.values())} values {filled}; scores {scored}")
+    return cat.get("labels", {})

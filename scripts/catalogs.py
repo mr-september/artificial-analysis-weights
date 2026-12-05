@@ -1,0 +1,151 @@
+"""Open model catalogs and community leaderboards -> data/catalogs.json (no API keys needed).
+
+- models.dev (github.com/sst/models.dev, MIT): curated per-provider model metadata. Only first-party providers are used
+  (Anthropic's entry for Claude, OpenAI's for GPT...), so prices are the lab's own list prices. Gives knowledge cutoff,
+  release date, context/output limits, input/output modalities, open-weights flag and USD per 1M tokens.
+- OpenRouter /api/v1/models (public): context length, modalities, Hugging Face repo of open models, list prices of the
+  model's own lab when it is the only provider route ("org/model" ids; "~org" aliases and router pseudo-models skipped).
+- LMArena leaderboard (huggingface.co/datasets/lmarena-ai/leaderboard-dataset, official): human-preference Elo for
+  text, webdev, vision, search and document arenas ("overall" category of the latest published leaderboard), plus license.
+- Aider polyglot leaderboard (github.com/Aider-AI/aider): percent of 225 Exercism coding tasks solved in two tries.
+
+external.py matches these records to the model list by lab + normalised name and only fills values that are missing;
+every filled value is recorded in model["src"]. Each download is best-effort: on failure the previous file is kept.
+"""
+import json, os, sys, time, urllib.parse, urllib.request
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+OUT = DATA / "catalogs.json"
+UA = "Mozilla/5.0 (aa-weights data refresh)"
+MODELS_DEV = "https://models.dev/api.json"
+OPENROUTER = "https://openrouter.ai/api/v1/models"
+LMARENA = ("https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config={}&split=latest&offset={}&length=100&where="
+           + urllib.parse.quote("\"category\"='overall'"))
+AIDER = "https://raw.githubusercontent.com/Aider-AI/aider/main/aider/website/_data/polyglot_leaderboard.yml"
+# models.dev provider id -> lab (first-party APIs only)
+FIRST_PARTY = {"anthropic": "anthropic", "openai": "openai", "google": "google", "mistral": "mistral", "deepseek": "deepseek", "xai": "xai",
+               "moonshotai": "kimi", "zhipuai": "zai", "alibaba": "alibaba", "cohere": "cohere", "minimax": "minimax", "stepfun": "stepfun",
+               "meta": "meta", "nvidia": "nvidia", "perplexity": "perplexity", "inception": "inception"}
+# OpenRouter id prefix -> lab
+OR_ORG = {"meta-llama": "meta", "mistralai": "mistral", "z-ai": "zai", "x-ai": "xai", "qwen": "alibaba", "moonshotai": "kimi",
+          "bytedance-seed": "bytedance", "amazon": "amazon", "microsoft": "microsoft", "ibm-granite": "ibm", "allenai": "ai2", "nousresearch": "nous"}
+ARENAS = {"text": "lmarena-text", "webdev": "lmarena-webdev", "vision": "lmarena-vision", "search": "lmarena-search", "document": "lmarena-document"}
+LABELS = {"lmarena-text": "LMArena Text Elo", "lmarena-webdev": "LMArena WebDev Elo", "lmarena-vision": "LMArena Vision Elo",
+          "lmarena-search": "LMArena Search Elo", "lmarena-document": "LMArena Document Elo", "aider-polyglot": "Aider Polyglot (pass@2)"}
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def get(url, raw=False, tries=4):
+    err = None
+    for k in range(tries):
+        try:
+            headers = {"User-Agent": UA}
+            if "huggingface.co" in url and os.environ.get("HF_TOKEN"):  # optional: higher Hugging Face rate limits
+                headers["Authorization"] = "Bearer " + os.environ["HF_TOKEN"]
+            b = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=90).read()
+            return b.decode("utf8") if raw else json.loads(b)
+        except Exception as e:  # noqa: BLE001
+            err = e
+            time.sleep(30 * (k + 1) if "429" in str(e) else 3 * (k + 1))
+    raise RuntimeError(f"{url}: {err}")
+
+
+def mods(inputs, outputs):
+    i, o = set(inputs or ()), set(outputs or ())
+    return {"imgIn": "image" in i, "vidIn": "video" in i, "audioIn": "audio" in i, "imgOut": "image" in o, "audioOut": "audio" in o}
+
+
+def per_m(v, scale=1.0):
+    try:
+        f = float(v) * scale
+    except (TypeError, ValueError):
+        return None
+    return round(f, 4) if f > 0 else None
+
+
+def models_dev():
+    out, md = [], get(MODELS_DEV)
+    for pid, lab in FIRST_PARTY.items():
+        p = md.get(pid) or {}
+        for mid, m in (p.get("models") or {}).items():
+            c, lim, mo = m.get("cost") or {}, m.get("limit") or {}, m.get("modalities") or {}
+            out.append({"lab": lab, "id": mid, "name": m.get("name") or mid, "released": m.get("release_date"), "cutoff": m.get("knowledge"),
+                        "context": lim.get("context"), "maxOutput": lim.get("output"), "open": m.get("open_weights"),
+                        "modal": mods(mo.get("input"), mo.get("output")) if mo else None,
+                        "price": {k: v for k, v in (("in", per_m(c.get("input"))), ("out", per_m(c.get("output"))), ("cache", per_m(c.get("cache_read")))) if v}})
+    return out
+
+
+def openrouter():
+    out = []
+    for m in get(OPENROUTER)["data"]:
+        org, _, rest = m["id"].partition("/")
+        if not rest or org.startswith("~") or org in ("openrouter", "stealth"):
+            continue
+        a, p = m.get("architecture") or {}, m.get("pricing") or {}
+        out.append({"lab": OR_ORG.get(org, org), "id": m["id"], "name": (m.get("name") or rest).split(": ", 1)[-1], "released": time.strftime("%Y-%m-%d", time.gmtime(m["created"])) if m.get("created") else None,
+                    "cutoff": m.get("knowledge_cutoff"), "context": m.get("context_length"), "maxOutput": (m.get("top_provider") or {}).get("max_completion_tokens"),
+                    "open": m.get("is_open_weight"), "hf": m.get("hugging_face_id") or None, "modal": mods(a.get("input_modalities"), a.get("output_modalities")),
+                    "price": {k: v for k, v in (("in", per_m(p.get("prompt"), 1e6)), ("out", per_m(p.get("completion"), 1e6)), ("cache", per_m(p.get("input_cache_read"), 1e6))) if v}})
+    return out
+
+
+def lmarena():
+    out, published = {}, {}
+    for cfg, key in ARENAS.items():
+        off = 0
+        while True:
+            page = get(LMARENA.format(cfg, off))
+            for r in (x["row"] for x in page["rows"]):
+                if r.get("category") != "overall" or r.get("rating") is None:
+                    continue
+                e = out.setdefault((r.get("organization") or "").lower() + "|" + r["model_name"], {"lab": (r.get("organization") or "").lower(), "name": r["model_name"],
+                                                                                                   "license": r.get("license"), "bench": {}, "votes": {}})
+                e["bench"][key] = round(r["rating"], 1)
+                e["votes"][key] = int(r.get("vote_count") or 0)
+                published[key] = r.get("leaderboard_publish_date")
+            off += 100
+            if off >= page.get("num_rows_total", 0) or not page["rows"]:
+                break
+            time.sleep(2)
+    return list(out.values()), published
+
+
+def aider():
+    import yaml  # PyYAML (present on the host); only this source needs it
+    best = {}
+    for r in yaml.safe_load(get(AIDER, raw=True)) or []:
+        name, v = (r.get("model") or "").strip(), r.get("pass_rate_2")
+        if name and isinstance(v, (int, float)) and v > best.get(name, (-1, ""))[0]:
+            best[name] = (v, str(r.get("date") or ""), r.get("command") or "")
+    return [{"name": n, "date": d, "command": c, "bench": {"aider-polyglot": round(v, 1)}} for n, (v, d, c) in best.items()]
+
+
+def main(max_age_days=1):
+    old = json.loads(OUT.read_text(encoding="utf8")) if OUT.exists() else {}
+    if old and time.time() - OUT.stat().st_mtime < max_age_days * 86400 - 3600:
+        return
+    out = dict(old, labels=LABELS)
+    for name, fn in (("models.dev", models_dev), ("openrouter", openrouter),
+                     ("lmarena", lmarena), ("aider", aider)):
+        try:
+            res = fn()
+            if name == "lmarena":
+                res, out["lmarenaPublished"] = res
+            if res:
+                out[name] = res
+                log(f"catalogs: {name} {len(res)} records")
+        except Exception as e:  # noqa: BLE001
+            log(f"catalogs: {name} download failed ({e}); keeping the previous data")
+    out["generated"] = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
+    tmp = OUT.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf8")
+    tmp.replace(OUT)
+
+
+if __name__ == "__main__":
+    main(max_age_days=0)
