@@ -53,6 +53,26 @@ def blank(mid, slug, name, creator, released, open_w, source):
             "weights": None, "context": None, "modal": {}, "price": {}, "speed": {}, "tokens": None, "idx": {}, "bench": {}, "gone": True, "source": source}
 
 
+PROVIDER_SLUG = re.compile(r"^[a-z0-9-]+_[a-z0-9-]")
+
+
+def provider_base(a, by_slug):
+    """The model an archived provider-endpoint row ('azure_gpt-4o-2024-08-06', 'google_gemini-1-5-pro_vertex') measured."""
+    rest = a["slug"].split("_", 1)[1]
+    base = re.sub(r"_(vertex|ai-studio|standard|latency-optimized)$", "", rest)
+    for b in (base, base.replace("claude-35-", "claude-3-5-"), re.sub(r"-00\d$", "", base)):
+        m = by_slug.get(b)
+        if not m:
+            continue
+        first = a.get("firstArchived") or ""
+        if m.get("released") and first and m["released"] > first:  # the slug now names a later version (deepseek-r1 = R1 0528)
+            older = [o for s_, o in by_slug.items() if re.fullmatch(re.escape(b) + r"-\d{3,4}", s_) and (o.get("released") or "9") <= first]
+            m = max(older, key=lambda o: o["released"]) if older else None
+        if m:
+            return m
+    return None
+
+
 def merge(models, seen_slugs, log):
     by_id = {m["id"]: m for m in models}
     # ---------------------------------------------------------------- AA archive (exact, by UUID)
@@ -60,8 +80,16 @@ def merge(models, seen_slugs, log):
     arch = json.loads(p.read_text(encoding="utf8")) if p.exists() else {"models": {}, "indexes": {}}
     filled = added = 0
     by_slug = {m["slug"]: m for m in models}
+    folded = 0
     for mid, a in arch["models"].items():
         m = by_id.get(mid) or (by_slug.get(mid[5:]) if mid.startswith("slug:") else None)
+        via = None
+        if m is None and PROVIDER_SLUG.match(a.get("slug") or ""):
+            # an old per-provider endpoint row ("GPT-4o (Aug), Microsoft Azure"): its data belongs to the model itself
+            m, via = provider_base(a, by_slug), a["slug"].split("_", 1)[0]
+            if m is None:
+                continue
+            folded += 1
         if m is None:
             if not a.get("slug") or a["slug"] in seen_slugs or not (a["bench"] or arch["indexes"].get(mid)):
                 continue
@@ -75,26 +103,29 @@ def merge(models, seen_slugs, log):
         for k, v in a["bench"].items():
             if k not in m["bench"]:
                 m["bench"][k] = v
-                src[k] = "archive " + a["lastArchived"]
+                src[k] = tag if via else "archive " + a["lastArchived"]
                 filled += 1
         elo = [v.get("arenaElo") for _, v in sorted(arch["indexes"].get(mid, {}).items()) if v.get("arenaElo")]
         if elo and "chatbot-arena-elo" not in m["bench"]:
             m["bench"]["chatbot-arena-elo"] = elo[-1]
             src["chatbot-arena-elo"] = "archive (LMSYS Chatbot Arena Elo as shown by AA)"
-        for k, v in a["price"].items():
+        first_party = via is None or org_key(via) == org_key(m["creator"]) or (via == "google" and "gemini" in m["slug"])
+        tag = "archive " + a["lastArchived"] + (f" ({via} endpoint)" if via else "")
+        for k, v in (a["price"].items() if first_party else ()):
             if m["price"].get(k) is None:
                 m["price"][k] = v
-                src["price." + k] = "archive " + a["lastArchived"]
-        for k, v in a["speed"].items():
+                src["price." + k] = tag
+        for k, v in (a["speed"].items() if first_party else ()):
             if m["speed"].get(k) is None:
                 m["speed"][k] = v
-                src["speed." + k] = "archive " + a["lastArchived"]
+                src["speed." + k] = tag
         for k in ("params", "active", "context", "released"):
             if m.get(k) is None and a.get(k) is not None:
                 m[k] = a[k]
                 src[k] = "archive " + a["lastArchived"]
-        m["archived"] = [a.get("firstArchived"), a.get("lastArchived")]
-    log(f"AA archive: {filled} values filled, {added} models added")
+        if not via:
+            m["archived"] = [a.get("firstArchived"), a.get("lastArchived")]
+    log(f"AA archive: {filled} values filled, {added} models added, {folded} provider endpoint rows folded into their model")
 
     # ---------------------------------------------------------------- Epoch AI (lab + name + date)
     p = DATA / "epoch.json"
@@ -247,6 +278,11 @@ def merge_catalogs(models, log):
             if c:
                 # a catalog entry released far from the model is another model with a recycled name
                 return [m for m in c if not (released and m.get("released") and days(released, m["released"]) > 200)]
+        if o and not name.lower().startswith(o):  # "nova-lite" (LiteLLM) == "Amazon Nova Lite" (AA)
+            for idx, st in ((strict, True),) if strict_only else ((strict, True), (loose, False)):
+                c = idx.get((o, cat_key(o + " " + name, st)))
+                if c:
+                    return [m for m in c if not (released and m.get("released") and days(released, m["released"]) > 200)]
         if not o:  # unknown lab (e.g. a bare LiveBench id): accept a name that only one lab uses
             c = any_lab.get(cat_key(name, True), [])
             if len({org_key(m["creator"]) for m in c}) == 1:
@@ -269,8 +305,8 @@ def merge_catalogs(models, log):
         src[field] = label
         filled[field] = filled.get(field, 0) + 1
 
-    hit = {"models.dev": 0, "openrouter": 0}
-    for source, label in (("models.dev", "models.dev"), ("openrouter", "OpenRouter")):
+    hit = {"models.dev": 0, "openrouter": 0, "litellm": 0}
+    for source, label in (("models.dev", "models.dev"), ("openrouter", "OpenRouter"), ("litellm", "LiteLLM catalogue")):
         for r in cat.get(source, []):
             ts = targets(r["lab"], r["name"], r.get("released"))
             if not ts:
@@ -294,6 +330,46 @@ def merge_catalogs(models, log):
                             put(m, "price." + k, r["price"][k], tag)
                     if pr.get("blended") is None:
                         put(m, "price.blended", round((3 * pr["in"] + pr["out"]) / 4, 4), tag + ", 3:1 blend")
+    # Hugging Face repo metadata (hf_meta.py): exact, by the model's weights repo
+    p2 = DATA / "hf_meta.json"
+    if p2.exists():
+        meta, n_hf = json.loads(p2.read_text(encoding="utf8")), 0
+        for m in models:
+            w = m.get("weights") or ""
+            r = meta.get(w.split("huggingface.co/")[-1].strip("/")) if "huggingface.co/" in w else None
+            if not r or r.get("error"):
+                continue
+            n_hf += 1
+            tag = "Hugging Face (" + w.split("huggingface.co/")[-1].strip("/") + ")"
+            if r.get("license"):
+                put(m, "license", r["licenseName"] if r["license"] == "other" and r.get("licenseName") else r["license"], tag)
+            if r.get("params"):
+                put(m, "params", r["params"], tag)
+            if r.get("context"):
+                put(m, "context", r["context"], tag)
+            if not m.get("modal") and r.get("pipeline"):
+                put(m, "modal", {"imgIn": bool(r.get("imgIn")), "vidIn": False, "audioIn": False, "imgOut": False, "audioOut": False}, tag)
+        log(f"catalogs: Hugging Face metadata for {n_hf} models")
+
+    # Epoch AI models database: parameters and training facts (exact lab + name, release within 200 days)
+    n_ep = 0
+    for r in cat.get("epochModels", []):
+        ts = targets(r["lab"], r["name"], r.get("released"), strict_only=True)
+        if not ts:
+            continue
+        n_ep += 1
+        tag = f"Epoch AI models database ({r['name']})"
+        for m in ts:
+            if r.get("params") and not m.get("params"):
+                put(m, "params", r["params"], tag)
+            if r.get("active") and not m.get("active") and r["active"] != r.get("params"):
+                put(m, "active", r["active"], tag)
+            if r.get("training") and not m.get("training"):
+                put(m, "training", r["training"], tag)
+            if r.get("released") and not m.get("released"):
+                put(m, "released", r["released"], tag)
+    log(f"catalogs: Epoch AI models database matched {n_ep} models")
+
     # leaderboards: an arena entry goes to the variant it measured -- same effort level, same dated version, same
     # thinking/non-thinking mode. Values for the other effort levels are left to the UI's labelled sibling fallback.
     order = ["minimal", "low", "medium", "high", "xhigh", "max"]

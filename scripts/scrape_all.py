@@ -454,9 +454,11 @@ def main(argv=None):
                        "idx": {"progress": pr["v"], **({"intelligenceV1": v1[slug]} if slug in v1 else {})}, "bench": {}})
     # other sources: AA's own archived data (Wayback Machine), Epoch AI and the Open LLM Leaderboard. Each refresh is
     # best-effort: a failed download keeps the previously saved file, so a source being down never removes data.
-    import archive_aa, catalogs, epoch, external, openllm
+    import archive_aa, catalogs, epoch, external, hf_meta, openllm
+    hf_repo = lambda m: (m.get("weights") or "").split("huggingface.co/")[-1].strip("/") if "huggingface.co/" in (m.get("weights") or "") else None
     for name, fn in (("AA archive", lambda: archive_aa.main(["--limit", str(a.archive_limit)])), ("Epoch AI", epoch.main),
-                     ("models.dev / OpenRouter / LMArena / LiveBench / Aider", catalogs.main),
+                     ("models.dev / OpenRouter / LMArena / LiveBench / Aider / LiteLLM / Epoch models", catalogs.main),
+                     ("Hugging Face repo metadata", lambda: hf_meta.main([hf_repo(m) for m in models if hf_repo(m)])),
                      ("Open LLM Leaderboard", lambda: openllm.main(keep_repos=[m["weights"].split("huggingface.co/")[-1].strip("/") for m in models if "huggingface.co/" in (m.get("weights") or "")]))):
         try:
             fn()
@@ -484,7 +486,7 @@ def main(argv=None):
                     m.setdefault(grp, {})[k] = v
                     src[key] = (prev.get("src") or {}).get(key) or f"kept: last published {prev.get('lastSeen', 'earlier')}"
                     kept_vals += 1
-        for k in ("params", "active", "context", "maxOutput", "cutoff", "released", "license", "weights", "costTask", "tokensTask", "personality", "cyberDetail", "safetyDetail", "epoch", "compute", "archived"):
+        for k in ("params", "active", "context", "maxOutput", "cutoff", "training", "released", "license", "weights", "costTask", "tokensTask", "personality", "cyberDetail", "safetyDetail", "epoch", "compute", "archived"):
             if m.get(k) is None and prev.get(k) is not None:
                 m[k] = prev[k]
                 kept_vals += 1
@@ -492,7 +494,7 @@ def main(argv=None):
             del m["src"]
     kept = 0
     for slug, om in old_models.items():
-        if slug in seen_slugs:
+        if slug in seen_slugs or (om.get("source") == "archive" and external.PROVIDER_SLUG.match(slug)):  # provider rows are folded now
             continue
         om = dict(om, gone=True)
         om.setdefault("lastSeen", old.get("generated", today)[:10])

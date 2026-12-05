@@ -10,6 +10,10 @@
 - LiveBench (livebench.ai, contamination-free, questions refreshed every release): the latest LiveBench 2.0 release
   (overall + category scores, the site's own weighting) and the last release of the original suite for older models.
   There is no documented API; the site publishes these CSV/JSON files openly and the release ids come from its bundle.
+- LiteLLM's model catalogue (github.com/BerriAI/litellm, MIT): list prices, context and output limits and modality flags of
+  ~7,000 API model ids, including long-deprecated ones (gpt-4-0613, claude-2.1...). First-party providers only.
+- Epoch AI "AI Models" database (epoch.ai/data/ai-models, CC BY): parameters, active parameters, training compute, dataset
+  size, hardware and country for notable models back to the 1950s; used for the language models in the list.
 - Aider polyglot leaderboard (github.com/Aider-AI/aider): percent of 225 Exercism coding tasks solved in two tries.
 
 external.py matches these records to the model list by lab + normalised name and only fills values that are missing;
@@ -26,6 +30,11 @@ OPENROUTER = "https://openrouter.ai/api/v1/models"
 LMARENA = ("https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config={}&split=latest&offset={}&length=100&where="
            + urllib.parse.quote("\"category\"='overall'"))
 LIVEBENCH = "https://livebench.ai"
+LITELLM = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
+EPOCH_MODELS = "https://epoch.ai/data/all_ai_models.csv"
+LITELLM_FIRST_PARTY = {"openai": "openai", "anthropic": "anthropic", "gemini": "google", "vertex_ai-language-models": "google", "mistral": "mistral",
+                       "deepseek": "deepseek", "xai": "xai", "cohere_chat": "cohere", "cohere": "cohere", "moonshot": "kimi", "dashscope": "alibaba",
+                       "zai": "zai", "minimax": "minimax", "perplexity": "perplexity", "ai21": "ai21", "amazon_nova": "amazon"}
 AIDER = "https://raw.githubusercontent.com/Aider-AI/aider/main/aider/website/_data/polyglot_leaderboard.yml"
 # models.dev provider id -> lab (first-party APIs only)
 FIRST_PARTY = {"anthropic": "anthropic", "openai": "openai", "google": "google", "mistral": "mistral", "deepseek": "deepseek", "xai": "xai",
@@ -171,6 +180,49 @@ def livebench():
     return list(out.values())
 
 
+def litellm():
+    import re
+    out = []
+    for mid, v in get(LITELLM).items():
+        if not isinstance(v, dict) or v.get("mode") != "chat":
+            continue
+        prov = v.get("litellm_provider")
+        if prov in ("bedrock", "bedrock_converse") and re.match(r"^(us\.|eu\.|apac\.)?amazon\.", mid):  # Amazon's own models are sold on Bedrock
+            prov, mid_name = "amazon_nova", re.sub(r"^(us\.|eu\.|apac\.)?amazon\.|-v\d+(:\d+)?$", "", mid)
+        elif prov not in LITELLM_FIRST_PARTY:
+            continue
+        else:
+            mid_name = mid
+        name = mid_name.split("/")[-1]
+        mods_in = [k for k, f in (("image", "supports_vision"), ("audio", "supports_audio_input"), ("video", "supports_video_input")) if v.get(f)]
+        out.append({"lab": LITELLM_FIRST_PARTY[prov], "id": mid, "name": name, "released": None, "cutoff": None,
+                    "context": v.get("max_input_tokens") or (v.get("max_tokens") if (v.get("max_tokens") or 0) > 16384 else None), "maxOutput": v.get("max_output_tokens"),
+                    "open": None, "modal": mods(["text", *mods_in], ["text", *(["audio"] if v.get("supports_audio_output") else [])]),
+                    "deprecated": v.get("deprecation_date"),
+                    "price": {k: x for k, x in (("in", per_m(v.get("input_cost_per_token"), 1e6)), ("out", per_m(v.get("output_cost_per_token"), 1e6)),
+                                                ("cache", per_m(v.get("cache_read_input_token_cost"), 1e6))) if x}})
+    return sorted(out, key=lambda r: bool(re.match(r"^(eu|apac|jp|au|ca)\.", r["id"])))  # list (US) prices first: values only fill gaps
+
+
+def epoch_models():
+    import csv, io
+    out = []
+    for r in csv.DictReader(io.StringIO(get(EPOCH_MODELS, raw=True))):
+        if "Language" not in (r.get("Domain") or "") and "Multimodal" not in (r.get("Domain") or ""):
+            continue
+        p, a = _num(r.get("Parameters")), _num(r.get("Active parameters"))
+        rec = {"lab": (r.get("Organization") or "").split(",")[0].strip().lower(), "name": r["Model"], "released": (r.get("Publication date") or "")[:10] or None,
+               "params": round(p / 1e9, 3) if p else None, "active": round(a / 1e9, 3) if a else None,
+               "training": {k: v for k, v in (("computeFlop", _num(r.get("Training compute (FLOP)"))), ("datasetSize", _num(r.get("Training dataset size (total)"))),
+                                              ("hardware", r.get("Training hardware") or None), ("hardwareCount", _num(r.get("Hardware quantity"))),
+                                              ("hours", _num(r.get("Training time (hours)"))), ("costUsd2023", _num(r.get("Training compute cost (2023 USD)"))),
+                                              ("country", r.get("Country (of organization)") or None), ("baseModel", r.get("Base model") or None)) if v},
+               "accessibility": r.get("Model accessibility") or None, "hf": r.get("Hugging Face developer id") or None, "link": r.get("Link") or None}
+        if rec["params"] or rec["training"]:
+            out.append(rec)
+    return out
+
+
 def aider():
     import yaml  # PyYAML (present on the host); only this source needs it
     best = {}
@@ -187,7 +239,8 @@ def main(max_age_days=1):
         return
     out = dict(old)
     for name, fn in (("models.dev", models_dev), ("openrouter", openrouter),
-                     ("lmarena", lmarena), ("livebench", livebench), ("aider", aider)):
+                     ("lmarena", lmarena), ("livebench", livebench), ("aider", aider), ("litellm", litellm),
+                     ("epochModels", epoch_models)):
         try:
             res = fn()
             if name == "lmarena":

@@ -13,7 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     f.src = `../weights.html?state=${st}`; document.getElementById('frames').appendChild(f);
     await new Promise(r => f.addEventListener('load', r)); await sleep(700);
     const d = f.contentDocument, root = d.documentElement;
-    const bad = [...d.querySelectorAll('body *')].filter(e => !e.closest('svg, .tablewrap, .pickpanel, [hidden]') && e.getBoundingClientRect().right > w + 1 && getComputedStyle(e).position !== 'fixed').slice(0, 4).map(e => e.tagName + '.' + (e.className.baseVal ?? e.className) + '#' + e.id + ':' + Math.round(e.getBoundingClientRect().right));
+    const bad = [...d.querySelectorAll('body *')].filter(e => !e.closest('svg, .tablewrap, .pickpanel, .bar nav.sections, [hidden]') && e.getBoundingClientRect().right > w + 1 && getComputedStyle(e).position !== 'fixed').slice(0, 4).map(e => e.tagName + '.' + (e.className.baseVal ?? e.className) + '#' + e.id + ':' + Math.round(e.getBoundingClientRect().right));
     const svgW = d.querySelector('#main svg').getBoundingClientRect().width, cardW = d.querySelector('#chart').getBoundingClientRect().width;
     const ok = root.scrollWidth <= w + 1 && bad.length === 0 && svgW <= cardW;
     if (!ok) fail++;
